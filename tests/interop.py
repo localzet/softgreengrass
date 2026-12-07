@@ -141,6 +141,30 @@ def main():
                 (root/"bad.sgg").write_bytes(obj[:-1]+bytes([obj[-1]^1]))
                 run(binary,root,"open","bad.sgg","bad-out","--key","python.key",ok=False)
                 assert not (root/"bad-out").exists()
+                # Lab-only misuse of fixture keys to exercise authenticated but invalid encodings.
+                h,_,_,_,ks=parse_key(env); z=b+TAG[s]
+                bad_meta=record(s,h,0,be(b*n+1,8).ljust(b,b"\0"),ks[0])
+                reserved=be(len(msg),8)+b"\x01"+bytes(b-9)
+                bad_reserved=record(s,h,0,reserved,ks[0])
+                invalid_padding=msg[b:].ljust(b,b"\0")[:-1]+b"\x01"
+                bad_padding=record(s,h,n,invalid_padding,ks[n])
+                malformed={
+                    "oversize":h+bad_meta+obj[64+z:],
+                    "reserved":h+bad_reserved+obj[64+z:],
+                    "padding":obj[:-z]+bad_padding,
+                    "reorder":obj[:64+z]+obj[64+2*z:]+obj[64+z:64+2*z],
+                    "trailing":obj+b"\0",
+                    "truncated":obj[:-1],
+                }
+                for name,invalid_obj in malformed.items():
+                    (root/"invalid.sgg").write_bytes(invalid_obj)
+                    run(binary,root,"open","invalid.sgg",name+"-out","--key","python.key",ok=False)
+                    assert not (root/(name+"-out")).exists()
+                write_secret(root/"trailing.key",env+b"\0")
+                run(binary,root,"verify","python.sgg","--key","trailing.key",ok=False)
+                changed=bytearray(env); changed[8+24]^=1
+                write_secret(root/"mismatch.key",changed)
+                run(binary,root,"verify","python.sgg","--key","mismatch.key",ok=False)
                 count+=1
                 print(f"{profile} {b}: bidirectional interop OK",flush=True)
     print(f"{count} bidirectional cases passed")
