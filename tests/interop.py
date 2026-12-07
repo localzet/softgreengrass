@@ -16,9 +16,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCMSIV, ChaCha20Poly1
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.cmac import CMAC
 
-PROFILES = {1:"core-siv",2:"fortress-2",3:"absolute-521",4:"fortress-3",5:"core-stream",6:"absolute-255"}
-TAG = {1:16,2:128,3:66,4:144,5:16,6:32}
-KEY = {1:32,2:256,4:320,5:32}
+PROFILES = {1:"core-siv",2:"fortress-2",3:"absolute-521",4:"fortress-3",5:"core-stream",6:"absolute-255",7:"fortress-c"}
+TAG = {1:16,2:128,3:66,4:144,5:16,6:32,7:272}
+KEY = {1:32,2:256,4:320,5:32,7:320}
 FIELDS = {3:(2**521-1,64,66),6:(2**255-19,31,32)}
 def be(n,w): return n.to_bytes(w,"big")
 def xor(a,b):
@@ -41,14 +41,17 @@ def stream(s,k,r,j,m):
     x=b"".join(kmac(k[:64],b"\x01"+r+be(i,4),4096) for i in range(b//4096))
     y=b"".join(hm(k[64:128],b"\x01"+r+be(i,4)) for i in range(b//64))
     c=xor(xor(m,x),y)
-    if s==4:
+    if s in (4,7):
         e=Cipher(algorithms.AES(k[256:288]),modes.CTR(be(j,8)+bytes(8))).encryptor()
         c=e.update(c)+e.finalize()
     return c
 def tags(s,k,r,c):
     x=b"\x02"+r+c; t=kmac(k[128:192],x,64)+hm(k[192:256],x)
-    if s==4:
+    if s in (4,7):
         a=CMAC(algorithms.AES(k[288:320])); a.update(x); t+=a.finalize()
+    if s==7:
+        commitment=b"SGG4/FORTRESS-C/commit/v1\0"+k+r
+        t+=hashlib.sha512(commitment).digest()+hashlib.sha3_512(commitment).digest()
     return t
 def absolute_tag(s,k,r,c):
     p,w,t=FIELDS[s]; b=len(c)
@@ -62,16 +65,16 @@ def record(s,h,j,m,k):
     r=h+be(j,8); nonce=bytes(4)+be(j,8)
     if s in (1,5):
         return (AESGCMSIV if s==1 else ChaCha20Poly1305)(k).encrypt(nonce,m,r)
-    if s in (2,4):
+    if s in (2,4,7):
         c=stream(s,k,r,j,m); return c+tags(s,k,r,c)
     c=xor(m,k[:len(m)]); return c+absolute_tag(s,k,r,c)
 def decrypt(s,h,j,rec,k):
     r=h+be(j,8); nonce=bytes(4)+be(j,8); c,t=rec[:-TAG[s]],rec[-TAG[s]:]
     if s in (1,5):
         return (AESGCMSIV if s==1 else ChaCha20Poly1305)(k).decrypt(nonce,rec,r)
-    expected=tags(s,k,r,c) if s in (2,4) else absolute_tag(s,k,r,c)
+    expected=tags(s,k,r,c) if s in (2,4,7) else absolute_tag(s,k,r,c)
     if not hmac.compare_digest(t,expected): raise ValueError("authentication")
-    return stream(s,k,r,j,c) if s in (2,4) else xor(c,k[:len(c)])
+    return stream(s,k,r,j,c) if s in (2,4,7) else xor(c,k[:len(c)])
 def parse_key(env):
     assert env[:8]==b"SGG4KEY1"
     h=env[8:72]
@@ -165,6 +168,18 @@ def main():
                 changed=bytearray(env); changed[8+24]^=1
                 write_secret(root/"mismatch.key",changed)
                 run(binary,root,"verify","python.sgg","--key","mismatch.key",ok=False)
+                if s==7:
+                    # An attacker changing only a stream key retains all legacy MAC keys.
+                    # The complete-key commitment must reject this modified envelope.
+                    for offset in (0,64,128,192,256,288):
+                        modified=bytearray(env); modified[72+offset]^=1
+                        name=f"component-{offset}.key"
+                        write_secret(root/name,modified)
+                        run(binary,root,"verify","python.sgg","--key",name,ok=False)
+                    for offset in (0,64,128,144,208):
+                        modified=bytearray(obj); modified[64+b+offset]^=1
+                        (root/"commit-bad.sgg").write_bytes(modified)
+                        run(binary,root,"verify","commit-bad.sgg","--key","python.key",ok=False)
                 count+=1
                 print(f"{profile} {b}: bidirectional interop OK",flush=True)
     print(f"{count} bidirectional cases passed")

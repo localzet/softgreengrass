@@ -1,5 +1,5 @@
 # SOFTGREENGRASS — SGG4 Rust
-Experimental implementation of six published SGG4 profiles. Not independently audited. Do not rely on this as the sole protection for sensitive data.
+Experimental implementation of six published SGG4 profiles and the FORTRESS-C extension. Not independently audited. Do not rely on this as the sole protection for sensitive data.
 
 ## Build and verification
 ```sh
@@ -21,4 +21,8 @@ External entropy must be independent uniform secret bytes, never reused. OS rand
 
 ## Format
 
-See [the normative byte-layout description](docs/FORMAT.md). CI verifies all six published container digests and 18 bidirectional Python/Rust file cases (all suites at all three block sizes). Rustfmt and Clippy are enforced.
+See [the normative byte-layout description](docs/FORMAT.md). CI verifies all six published container digests and 21 bidirectional Python/Rust file cases (seven suites at all three block sizes). Rustfmt and Clippy are enforced.
+
+## FORTRESS-C (experimental)
+
+Use `--suite fortress-c` for the new, separately identified committing-record profile. See [the construction and limitations](docs/FORTRESS-C.md). It is not a claim of more bits of privacy or audited security.

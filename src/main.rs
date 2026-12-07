@@ -19,6 +19,8 @@ mod cli {
         Fortress2,
         #[value(name = "fortress-3")]
         Fortress3,
+        #[value(name = "fortress-c")]
+        FortressC,
         #[value(name = "absolute-255")]
         Absolute255,
         #[value(name = "absolute-521")]
@@ -31,6 +33,7 @@ mod cli {
                 Profile::CoreStream => Self::CoreStream,
                 Profile::Fortress2 => Self::Fortress2,
                 Profile::Fortress3 => Self::Fortress3,
+                Profile::FortressC => Self::FortressC,
                 Profile::Absolute255 => Self::Absolute255,
                 Profile::Absolute521 => Self::Absolute521,
             }
