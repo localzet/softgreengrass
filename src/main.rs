@@ -7,7 +7,14 @@ use clap::{Parser,Subcommand,ValueEnum};
 use softgreengrass::{Suite,container::*};
 use std::{path::PathBuf,io};
 #[derive(Clone,Copy,ValueEnum)]
-enum Profile{CoreSiv,CoreStream,Fortress2,Fortress3,Absolute255,Absolute521}
+enum Profile{
+#[value(name="core-siv")] CoreSiv,
+#[value(name="core-stream")] CoreStream,
+#[value(name="fortress-2")] Fortress2,
+#[value(name="fortress-3")] Fortress3,
+#[value(name="absolute-255")] Absolute255,
+#[value(name="absolute-521")] Absolute521,
+}
 impl From<Profile> for Suite {fn from(p:Profile)->Self{match p{Profile::CoreSiv=>Self::CoreSiv,Profile::CoreStream=>Self::CoreStream,Profile::Fortress2=>Self::Fortress2,Profile::Fortress3=>Self::Fortress3,Profile::Absolute255=>Self::Absolute255,Profile::Absolute521=>Self::Absolute521}}}
 #[derive(Parser)]
 #[command(name="sgg4",about="SGG4 experimental research core; not audited")]
