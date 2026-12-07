@@ -3,8 +3,8 @@ Experimental implementation of six published SGG4 profiles. Not independently au
 
 ## Build and verification
 ```sh
-cargo test --all-targets
-cargo build --release
+cargo test --locked --all-targets
+cargo build --locked --release
 ```
 The integration test reconstructs all six published Python fixtures and compares whole-container SHA-512 digests. File tests cover roundtrips, corruption, no-clobber publication and OTP ledger races.
 
@@ -18,3 +18,7 @@ cargo run -- prepare-absolute --suite absolute-521 --key once.key --block 65536 
 cargo run -- seal-prepared input.bin once.sgg --key once.key --registry ledger
 ```
 External entropy must be independent uniform secret bytes, never reused. OS random demo is computational only. Keep keys private and independent of objects. A failed operation may leave an orphan key or consumed OTP; never retry a consumed key. The ledger protects only a single trusted, durable, non-rollbackable registry; copying keys or using another registry defeats it. See SECURITY.md.
+
+## Format
+
+See [the normative byte-layout description](docs/FORMAT.md). CI verifies all six published container digests and 18 bidirectional Python/Rust file cases (all suites at all three block sizes). Rustfmt and Clippy are enforced.

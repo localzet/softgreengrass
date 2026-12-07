@@ -1,44 +1,175 @@
 #![forbid(unsafe_code)]
 #[cfg(not(unix))]
-fn main(){eprintln!("SGG4 file CLI requires POSIX");std::process::exit(1);}
+fn main() {
+    eprintln!("SGG4 file CLI requires POSIX");
+    std::process::exit(1);
+}
 #[cfg(unix)]
 mod cli {
-use clap::{Parser,Subcommand,ValueEnum};
-use softgreengrass::{Suite,container::*};
-use std::{path::PathBuf,io};
-#[derive(Clone,Copy,ValueEnum)]
-enum Profile{
-#[value(name="core-siv")] CoreSiv,
-#[value(name="core-stream")] CoreStream,
-#[value(name="fortress-2")] Fortress2,
-#[value(name="fortress-3")] Fortress3,
-#[value(name="absolute-255")] Absolute255,
-#[value(name="absolute-521")] Absolute521,
-}
-impl From<Profile> for Suite {fn from(p:Profile)->Self{match p{Profile::CoreSiv=>Self::CoreSiv,Profile::CoreStream=>Self::CoreStream,Profile::Fortress2=>Self::Fortress2,Profile::Fortress3=>Self::Fortress3,Profile::Absolute255=>Self::Absolute255,Profile::Absolute521=>Self::Absolute521}}}
-#[derive(Parser)]
-#[command(name="sgg4",about="SGG4 experimental research core; not audited")]
-struct Args{#[command(subcommand)] command:Command}
-#[derive(Subcommand)]
-enum Command{
- Seal{source:PathBuf,output:PathBuf,#[arg(long)] key:PathBuf,#[arg(long,value_enum)] suite:Profile,#[arg(long,default_value_t=65536)] block:usize,#[arg(long)] blocks:Option<u64>},
- PrepareAbsolute{#[arg(long)] key:PathBuf,#[arg(long,value_enum)] suite:Profile,#[arg(long,default_value_t=65536)] block:usize,#[arg(long)] blocks:u64,#[arg(long,conflicts_with="os_random_demo",required_unless_present="os_random_demo")] entropy_file:Option<PathBuf>,#[arg(long)] os_random_demo:bool},
- SealPrepared{source:PathBuf,output:PathBuf,#[arg(long)] key:PathBuf,#[arg(long)] registry:PathBuf},
- Open{source:PathBuf,output:PathBuf,#[arg(long)] key:PathBuf,#[arg(long,value_enum)] suite:Option<Profile>},
- Verify{source:PathBuf,#[arg(long)] key:PathBuf,#[arg(long,value_enum)] suite:Option<Profile>},
- Inspect{source:PathBuf}
-}
-fn run()->io::Result<()>{
-    match Args::parse().command{
-      Command::Seal{source,output,key,suite,block,blocks}=>{seal_file(&source,&output,&key,suite.into(),block,blocks)?;},
-      Command::PrepareAbsolute{key,suite,block,blocks,entropy_file,os_random_demo}=>{if os_random_demo{eprintln!("Warning: OS CSPRNG does not establish perfect secrecy.");}prepare_absolute(&key,suite.into(),block,blocks,entropy_file.as_deref())?;},
-      Command::SealPrepared{source,output,key,registry}=>{seal_prepared(&source,&output,&key,&registry)?;},
-      Command::Open{source,output,key,suite}=>{open_file(&source,&output,&key,suite.map(Into::into))?;},
-      Command::Verify{source,key,suite}=>{verify_file(&source,&key,suite.map(Into::into))?;},
-      Command::Inspect{source}=>{let h=inspect_file(&source)?;println!("suite={:?} block={} blocks={} bytes={} authenticated=false",h.suite(),h.block(),h.blocks(),h.object_bytes());return Ok(())}
-    }println!("OK");Ok(())
-}
-pub fn main(){if run().is_err(){eprintln!("SGG4: operation failed; check inputs, permissions, capacity, and key lifecycle.");std::process::exit(1)}}
+    use clap::{Parser, Subcommand, ValueEnum};
+    use softgreengrass::{container::*, Suite};
+    use std::{io, path::PathBuf};
+    #[derive(Clone, Copy, ValueEnum)]
+    enum Profile {
+        #[value(name = "core-siv")]
+        CoreSiv,
+        #[value(name = "core-stream")]
+        CoreStream,
+        #[value(name = "fortress-2")]
+        Fortress2,
+        #[value(name = "fortress-3")]
+        Fortress3,
+        #[value(name = "absolute-255")]
+        Absolute255,
+        #[value(name = "absolute-521")]
+        Absolute521,
+    }
+    impl From<Profile> for Suite {
+        fn from(p: Profile) -> Self {
+            match p {
+                Profile::CoreSiv => Self::CoreSiv,
+                Profile::CoreStream => Self::CoreStream,
+                Profile::Fortress2 => Self::Fortress2,
+                Profile::Fortress3 => Self::Fortress3,
+                Profile::Absolute255 => Self::Absolute255,
+                Profile::Absolute521 => Self::Absolute521,
+            }
+        }
+    }
+    #[derive(Parser)]
+    #[command(name = "sgg4", about = "SGG4 experimental research core; not audited")]
+    struct Args {
+        #[command(subcommand)]
+        command: Command,
+    }
+    #[derive(Subcommand)]
+    enum Command {
+        Seal {
+            source: PathBuf,
+            output: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long, value_enum)]
+            suite: Profile,
+            #[arg(long, default_value_t = 65536)]
+            block: usize,
+            #[arg(long)]
+            blocks: Option<u64>,
+        },
+        PrepareAbsolute {
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long, value_enum)]
+            suite: Profile,
+            #[arg(long, default_value_t = 65536)]
+            block: usize,
+            #[arg(long)]
+            blocks: u64,
+            #[arg(
+                long,
+                conflicts_with = "os_random_demo",
+                required_unless_present = "os_random_demo"
+            )]
+            entropy_file: Option<PathBuf>,
+            #[arg(long)]
+            os_random_demo: bool,
+        },
+        SealPrepared {
+            source: PathBuf,
+            output: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long)]
+            registry: PathBuf,
+        },
+        Open {
+            source: PathBuf,
+            output: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long, value_enum)]
+            suite: Option<Profile>,
+        },
+        Verify {
+            source: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long, value_enum)]
+            suite: Option<Profile>,
+        },
+        Inspect {
+            source: PathBuf,
+        },
+    }
+    fn run() -> io::Result<()> {
+        match Args::parse().command {
+            Command::Seal {
+                source,
+                output,
+                key,
+                suite,
+                block,
+                blocks,
+            } => {
+                seal_file(&source, &output, &key, suite.into(), block, blocks)?;
+            }
+            Command::PrepareAbsolute {
+                key,
+                suite,
+                block,
+                blocks,
+                entropy_file,
+                os_random_demo,
+            } => {
+                if os_random_demo {
+                    eprintln!("Warning: OS CSPRNG does not establish perfect secrecy.");
+                }
+                prepare_absolute(&key, suite.into(), block, blocks, entropy_file.as_deref())?;
+            }
+            Command::SealPrepared {
+                source,
+                output,
+                key,
+                registry,
+            } => {
+                seal_prepared(&source, &output, &key, &registry)?;
+            }
+            Command::Open {
+                source,
+                output,
+                key,
+                suite,
+            } => {
+                open_file(&source, &output, &key, suite.map(Into::into))?;
+            }
+            Command::Verify { source, key, suite } => {
+                verify_file(&source, &key, suite.map(Into::into))?;
+            }
+            Command::Inspect { source } => {
+                let h = inspect_file(&source)?;
+                println!(
+                    "suite={:?} block={} blocks={} bytes={} authenticated=false",
+                    h.suite(),
+                    h.block(),
+                    h.blocks(),
+                    h.object_bytes()
+                );
+                return Ok(());
+            }
+        }
+        println!("OK");
+        Ok(())
+    }
+    pub fn main() {
+        if run().is_err() {
+            eprintln!(
+                "SGG4: operation failed; check inputs, permissions, capacity, and key lifecycle."
+            );
+            std::process::exit(1)
+        }
+    }
 }
 #[cfg(unix)]
-fn main(){cli::main();}
+fn main() {
+    cli::main();
+}
