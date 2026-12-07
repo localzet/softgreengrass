@@ -24,6 +24,7 @@ The suite, geometry and identifier are public. The identifier must be fresh when
 | 4 | FORTRESS-3 | 320 | 144 |
 | 5 | CORE-STREAM | 32 | 16 |
 | 6 | ABSOLUTE-255 | per-record | 32 |
+| 7 | FORTRESS-C (experimental extension) | 320 | 272 |
 
 The object is exactly H || R_0 || ... || R_N. Each record is B ciphertext bytes followed by its fixed-size tag. Total bytes = 64 + (N+1)*(B+tag_bytes). Plaintext capacity = B*N. Metadata record zero is u64(payload_length) followed by B-8 zero bytes. Data records 1 through N contain the payload followed by zero padding. Authenticate all records, check canonical padding and bounds, and reject trailing bytes before publishing the output.
 
@@ -42,6 +43,10 @@ KMAC256 uses customization string ASCII SGG4 and standard fixed-output KMAC, not
 
 The tag transcript is byte 0x02 || D_j || ciphertext. Tags are KMAC256 (64 bytes) || HMAC-SHA-512 (64 bytes), followed by AES-CMAC (16 bytes) only for FORTRESS-3. Verify every tag before decrypting. The concatenated lengths do not establish an equal number of bits of security or key commitment.
 
+## FORTRESS-C (suite 7)
+
+Suite 7 uses the FORTRESS-3 stream and base MAC algorithms with its own header and suite ID. Append the two commitments defined in [FORTRESS-C.md](FORTRESS-C.md) to the 144-byte base tag. Key envelope body remains 320 bytes. The entire 272-byte tag is checked before decryption. Existing suite encodings and vectors are unchanged.
+
 ## ABSOLUTE
 
 For each record independently sample a uniform B-byte pad and two independent uniform elements a,z of the prime field. Encrypt by XOR with the pad. For ABSOLUTE-521, p=2^521-1, chunk width w=64, canonical field encoding length t=66. For ABSOLUTE-255, p=2^255-19, w=31, t=32. Split D_j || ciphertext into w-byte chunks, right-zero-padding the last chunk. Interpret chunks as nonnegative big-endian integers x_i. Starting at v=0, iterate v=(v+x_i)*a mod p. Tag is the t-byte encoding of (v+z) mod p. Reject field values >=p; zero is a valid sampled field element.
@@ -52,7 +57,7 @@ Every pad and field pair must be used for encryption once only. Genuine perfect 
 
 ASCII SGG4KEY1 || H || key material. The header must exactly match the object's header. For computational suites the body is exactly the static key bytes in the table. For ABSOLUTE the body is (pad_j || a_j || z_j) for j=0..N, a_j and z_j encoded in t bytes. Total key size is 72+key_bytes or 72+(N+1)*(B+2t). Reject extra bytes. The envelope is secret, not encrypted by the format.
 
-The trusted single local OTP ledger persists a marker named by the hex object identifier before encryption; it cannot protect against copying raw entropy, regenerating envelopes from the same raw entropy, rollback, or another independent ledger. Do not reuse entropy files. No whole-system deniability, rollback resistance, KEM, key commitment, constant-time arithmetic or secure erasure is specified here.
+The trusted single local OTP ledger persists a marker named by the hex object identifier before encryption; it cannot protect against copying raw entropy, regenerating envelopes from the same raw entropy, rollback, or another independent ledger. Do not reuse entropy files. No whole-system deniability, rollback resistance, KEM, constant-time arithmetic or secure erasure is specified here. Suite 7 has a separate conditional record commitment claim; the original six suites have no such claim.
 
 ## Verification
 

@@ -10,7 +10,8 @@ use chacha20poly1305::ChaCha20Poly1305;
 use ctr::cipher::{KeyIvInit, StreamCipher};
 use hmac::{Hmac, Mac};
 use num_bigint::BigUint;
-use sha2::Sha512;
+use sha2::{Digest, Sha512};
+use sha3::Sha3_512;
 use subtle::ConstantTimeEq;
 use tiny_keccak::{Hasher, Kmac};
 use zeroize::Zeroizing;
@@ -39,6 +40,7 @@ pub enum Suite {
     Fortress3 = 4,
     CoreStream = 5,
     Absolute255 = 6,
+    FortressC = 7,
 }
 impl TryFrom<u16> for Suite {
     type Error = Error;
@@ -50,6 +52,7 @@ impl TryFrom<u16> for Suite {
             4 => Self::Fortress3,
             5 => Self::CoreStream,
             6 => Self::Absolute255,
+            7 => Self::FortressC,
             _ => return Err(Error::Format),
         })
     }
@@ -60,6 +63,7 @@ impl Suite {
             Self::CoreSiv | Self::CoreStream => 16,
             Self::Fortress2 => 128,
             Self::Fortress3 => 144,
+            Self::FortressC => 272,
             Self::Absolute521 => 66,
             Self::Absolute255 => 32,
         }
@@ -68,7 +72,7 @@ impl Suite {
         match self {
             Self::CoreSiv | Self::CoreStream => Some(32),
             Self::Fortress2 => Some(256),
-            Self::Fortress3 => Some(320),
+            Self::Fortress3 | Self::FortressC => Some(320),
             _ => None,
         }
     }
@@ -201,7 +205,7 @@ fn stream(s: Suite, k: &[u8], r: &[u8; 72], j: u64, m: &[u8]) -> Result<Vec<u8>,
         let b = Zeroizing::new(hm(&k[64..128], &x)?);
         xor(ch, &b[..]);
     }
-    if s == Suite::Fortress3 {
+    if matches!(s, Suite::Fortress3 | Suite::FortressC) {
         let mut iv = [0; 16];
         iv[..8].copy_from_slice(&j.to_be_bytes());
         let mut cipher = ctr::Ctr128BE::<Aes256>::new_from_slices(&k[256..288], &iv)
@@ -218,11 +222,25 @@ fn tags(s: Suite, k: &[u8], r: &[u8; 72], c: &[u8]) -> Result<Vec<u8>, Error> {
     let mut t = vec![0; 64];
     km(&k[128..192], &x, &mut t);
     t.extend(hm(&k[192..256], &x)?);
-    if s == Suite::Fortress3 {
+    if matches!(s, Suite::Fortress3 | Suite::FortressC) {
         let mut a =
             <cmac::Cmac<Aes256> as Mac>::new_from_slice(&k[288..320]).map_err(|_| Error::Format)?;
         a.update(&x);
         t.extend(a.finalize().into_bytes());
+    }
+    if s == Suite::FortressC {
+        // Fixed-length encoding: domain || complete 320-byte key || 72-byte D_j.
+        // Each hash receives exactly the same injectively encoded tuple.
+        let mut a = Sha512::new();
+        Digest::update(&mut a, b"SGG4/FORTRESS-C/commit/v1\0");
+        Digest::update(&mut a, k);
+        Digest::update(&mut a, r);
+        t.extend(a.finalize());
+        let mut b = Sha3_512::new();
+        Digest::update(&mut b, b"SGG4/FORTRESS-C/commit/v1\0");
+        Digest::update(&mut b, k);
+        Digest::update(&mut b, r);
+        t.extend(b.finalize());
     }
     Ok(t)
 }
@@ -263,7 +281,7 @@ pub fn seal_record(h: &Header, j: u64, m: &[u8], k: &[u8]) -> Result<Vec<u8>, Er
             .map_err(|_| Error::Format)?
             .encrypt((&n).into(), payload)
             .map_err(|_| Error::Authentication),
-        Suite::Fortress2 | Suite::Fortress3 => {
+        Suite::Fortress2 | Suite::Fortress3 | Suite::FortressC => {
             let mut c = stream(h.suite, k, &r, j, m)?;
             let t = tags(h.suite, k, &r, &c)?;
             c.extend(t);
