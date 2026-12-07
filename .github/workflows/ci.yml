@@ -36,6 +36,19 @@ jobs:
           "$RUNNER_TEMP/sgg4-python/bin/pip" install 'cryptography>=42,<48'
           cargo +stable build --locked --release
           "$RUNNER_TEMP/sgg4-python/bin/python" tests/interop.py target/release/sgg4
+      - name: Review Clippy diagnostics
+        run: |
+          rustup component add clippy --toolchain stable
+          cargo +stable clippy --locked --all-targets
+      - name: Preview standard Rust formatting
+        run: |
+          rustup component add rustfmt --toolchain stable
+          cargo +stable fmt --all
+          for p in src/lib.rs src/container.rs src/main.rs tests/vectors.rs tests/container.rs tests/cli.rs; do
+            printf '%s\n' "--- BEGIN RUSTFMT $p ---"
+            cat "$p"
+            printf '%s\n' "--- END RUSTFMT $p ---"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: dependency-lockfile
