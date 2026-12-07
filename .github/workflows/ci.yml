@@ -9,6 +9,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      - name: Initialize matching Git object format
+        shell: bash
+        run: |
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo "Unexpected commit identifier length"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          test "$(git rev-parse --show-object-format)" = "$format"
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
