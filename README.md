@@ -1,5 +1,24 @@
-# SOFTGREENGRASS
+# SOFTGREENGRASS — SGG4 Rust
+Experimental implementation of six published SGG4 profiles. Not independently audited. Do not rely on this as the sole protection for sensitive data.
 
-Experimental SGG4 cryptographic framework. Not independently audited; do not use as the sole protection for sensitive data.
+## Build and verification
+```sh
+cargo test --locked --all-targets
+cargo build --locked --release
+```
+The integration test reconstructs all six published Python fixtures and compares whole-container SHA-512 digests. File tests cover roundtrips, corruption, no-clobber publication and OTP ledger races.
 
-The Rust implementation targets the published SGG4 binary format and preserves the Python reference vectors. See the implementation PR for scope and security limitations.
+## CLI (trusted local POSIX only)
+```sh
+cargo run -- seal input.bin output.sgg --suite fortress-3 --key output.key
+cargo run -- verify output.sgg --key output.key
+cargo run -- open output.sgg restored.bin --key output.key
+mkdir -m 700 ledger
+cargo run -- prepare-absolute --suite absolute-521 --key once.key --block 65536 --blocks 100 --entropy-file fresh-random.bin
+cargo run -- seal-prepared input.bin once.sgg --key once.key --registry ledger
+```
+External entropy must be independent uniform secret bytes, never reused. OS random demo is computational only. Keep keys private and independent of objects. A failed operation may leave an orphan key or consumed OTP; never retry a consumed key. The ledger protects only a single trusted, durable, non-rollbackable registry; copying keys or using another registry defeats it. See SECURITY.md.
+
+## Format
+
+See [the normative byte-layout description](docs/FORMAT.md). CI verifies all six published container digests and 18 bidirectional Python/Rust file cases (all suites at all three block sizes). Rustfmt and Clippy are enforced.
