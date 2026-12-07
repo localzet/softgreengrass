@@ -1,6 +1,20 @@
 # SOFTGREENGRASS — SGG4 Rust
-Research implementation of the six published SGG4 profiles. Not audited. Do not rely on this as the sole protection for sensitive data.
+Experimental implementation of six published SGG4 profiles. Not independently audited. Do not rely on this as the sole protection for sensitive data.
 
-This first milestone ports the record engine and header/key-envelope validation. It deliberately does not expose a file encryption CLI until fresh-key generation, atomic publication and OTP consumption are implemented. The low-level record API requires caller-enforced uniqueness of (key, header, index); FORTRESS-3 AES-CTR additionally requires a fresh AES key per object. ABSOLUTE requires fresh independent uniform pad and field elements per record; CSPRNG output is not perfect secrecy.
+## Build and verification
+```sh
+cargo test --all-targets
+cargo build --release
+```
+The integration test reconstructs all six published Python fixtures and compares whole-container SHA-512 digests. File tests cover roundtrips, corruption, no-clobber publication and OTP ledger races.
 
-Run cargo test --all-targets. The integration test reconstructs all six published Python fixtures and compares whole-container SHA-512 digests. BigUint arithmetic in ABSOLUTE is variable time; this is a reference implementation, not a hardened backend.
+## CLI (trusted local POSIX only)
+```sh
+cargo run -- seal input.bin output.sgg --suite fortress-3 --key output.key
+cargo run -- verify output.sgg --key output.key
+cargo run -- open output.sgg restored.bin --key output.key
+mkdir -m 700 ledger
+cargo run -- prepare-absolute --suite absolute-521 --key once.key --block 65536 --blocks 100 --entropy-file fresh-random.bin
+cargo run -- seal-prepared input.bin once.sgg --key once.key --registry ledger
+```
+External entropy must be independent uniform secret bytes, never reused. OS random demo is computational only. Keep keys private and independent of objects. A failed operation may leave an orphan key or consumed OTP; never retry a consumed key. The ledger protects only a single trusted, durable, non-rollbackable registry; copying keys or using another registry defeats it. See SECURITY.md.

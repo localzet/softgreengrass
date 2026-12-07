@@ -107,3 +107,6 @@ pub fn open_record(h:&Header,j:u64,rec:&[u8],k:&[u8])->Result<Zeroizing<Vec<u8>>
         }
     };Ok(Zeroizing::new(plain))
 }
+
+#[cfg(unix)]
+pub mod container;
