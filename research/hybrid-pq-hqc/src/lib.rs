@@ -120,7 +120,7 @@ fn combine(a: &[u8], b: &[u8], t: &[u8]) -> Result<Zeroizing<[u8; 32]>, LabError
     let mut y = <Hmac<Sha512> as Mac>::new_from_slice(b).map_err(|_| LabError)?;
     y.update(b"SGG/HQC-LAB/HQC\0");
     y.update(t);
-    let z = Zeroizing::new(y.finalize().into_bytes());
+    let z = Zeroizing::new(<[u8; 64]>::from(y.finalize().into_bytes()));
     for (v, w) in out.iter_mut().zip(z.iter()) {
         *v ^= *w;
     }
