@@ -7,7 +7,7 @@ fn main() {
 #[cfg(unix)]
 mod cli {
     use clap::{Parser, Subcommand, ValueEnum};
-    use softgreengrass::{container::*, hybrid, threshold, Suite};
+    use softgreengrass::{container::*, hybrid, multiverse, threshold, Suite};
     use std::{io, path::PathBuf};
     #[derive(Clone, Copy, ValueEnum)]
     enum Profile {
@@ -107,6 +107,39 @@ mod cli {
             suite: Option<Profile>,
         },
         Inspect {
+            source: PathBuf,
+        },
+        MvSeal {
+            output: PathBuf,
+            #[arg(long = "source")]
+            sources: Vec<PathBuf>,
+            #[arg(long = "key")]
+            keys: Vec<PathBuf>,
+            #[arg(long, default_value = "")]
+            context: String,
+            #[arg(long)]
+            slots: u16,
+            #[arg(long, default_value_t = 65536)]
+            block: usize,
+            #[arg(long)]
+            blocks: u64,
+        },
+        MvOpen {
+            source: PathBuf,
+            output: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long, default_value = "")]
+            context: String,
+        },
+        MvVerify {
+            source: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long, default_value = "")]
+            context: String,
+        },
+        MvInspect {
             source: PathBuf,
         },
         PqKeygen {
@@ -248,6 +281,39 @@ mod cli {
                 secret,
                 key,
             } => hybrid::unwrap_file(&packet, &secret, &key)?,
+            Command::MvSeal {
+                output,
+                sources,
+                keys,
+                context,
+                slots,
+                block,
+                blocks,
+            } => {
+                multiverse::seal(&sources, &keys, &output, &context, slots, block, blocks)?;
+            }
+            Command::MvOpen {
+                source,
+                output,
+                key,
+                context,
+            } => multiverse::open(&source, &key, &output, &context)?,
+            Command::MvVerify {
+                source,
+                key,
+                context,
+            } => multiverse::verify(&source, &key, &context)?,
+            Command::MvInspect { source } => {
+                let h = multiverse::inspect(&source)?;
+                println!(
+                    "format=SGG3-PQ-1 slots={} block={} blocks={} bytes={} authenticated=false",
+                    h.slots(),
+                    h.block(),
+                    h.blocks(),
+                    h.object_bytes()
+                );
+                return Ok(());
+            }
             Command::Inspect { source } => {
                 let h = inspect_file(&source)?;
                 println!(

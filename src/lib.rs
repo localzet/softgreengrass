@@ -351,4 +351,6 @@ pub mod container;
 #[cfg(unix)]
 pub mod hybrid;
 #[cfg(unix)]
+pub mod multiverse;
+#[cfg(unix)]
 pub mod threshold;
