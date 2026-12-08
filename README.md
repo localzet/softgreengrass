@@ -58,3 +58,7 @@ Use `auth-shares` with trusted original shares, then `recover-authenticated` wit
 ## VERSION-GUARD v1 (experimental)
 
 Signed computational snapshot chains with a pinned authority and trusted durable local head. Use `vg-init`, `vg-sign`, `vg-accept`, `vg-open`. See [format and freshness assumptions](docs/VERSION-GUARD.md). No absolute freshness against state rollback, no distributed consensus, and no integration with ABSOLUTE or MULTIVERSE.
+
+## OBLIVIOUS / Path ORAM laboratory
+
+Independent bounded volatile Rust API (`oram::Oram`, `BucketStore`, `MemoryStore`). Fixed-path encrypted read/write traffic and trusted client freshness counters. See [protocol and threat model](docs/PATH-ORAM.md). No persistent storage or CLI integration, no local side-channel guarantee.
