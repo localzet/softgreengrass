@@ -88,10 +88,10 @@ fuzz_target!(|data: &[u8]| {
     let result = match target {
         0 => container::open_file(&changed, &out, &p.join("key"), None).map(|_| ()),
         1 => container::open_file(&p.join("object"), &out, &changed, None).map(|_| ()),
-        2 => signatures::unwrap_signed(
+        2 => signatures::open_signed(
             &p.join("object"), &p.join("packet"), &changed, &p.join("spk"), &p.join("rsk"), &out,
         ),
-        3 => signatures::unwrap_signed(
+        3 => signatures::open_signed(
             &p.join("object"), &changed, &p.join("sig"), &p.join("spk"), &p.join("rsk"), &out,
         ),
         4 => version_guard::open(&p.join("guard"), &changed, &p.join("key"), &out).map(|_| ()),
@@ -116,7 +116,6 @@ fuzz_target!(|data: &[u8]| {
         // If a mutation happens to encode the original/another valid input,
         // enforce output integrity rather than asserting all mutations fail.
         let expected = match target {
-            2 | 3 => p.join("key"),
             6 | 7 => p.join("otp"),
             _ => p.join("input"),
         };

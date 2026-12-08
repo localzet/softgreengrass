@@ -26,3 +26,5 @@ Bounded fuzzing and sanitizer smoke campaigns supplement existing tests. No proo
 Initial formal model checks cover arithmetic lemmas, GF interpolation and abstract trusted-state invariants. They rely on a manually translated model and solver, and do not establish full implementation correctness, actual crash durability, cryptographic game security or constant-time execution. Independent audit remains required.
 
 The `pq-open-signed` API closes the split verification/use gap for published plaintext by checking the authenticated snapshot digest again over the exact decrypted input stream. No intermediate key file. The legacy `pq-unwrap-signed` followed by ordinary `open` still requires immutable objects. No replay prevention or hostile-directory protection.
+
+Internal review findings and outstanding release blockers: [INTERNAL-REVIEW.md](docs/INTERNAL-REVIEW.md). Dependency advisory CI does not replace independent code review. FORTRESS owned stream buffers now use Zeroizing; no full erasure or constant-time certification.

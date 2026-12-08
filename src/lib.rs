@@ -195,8 +195,14 @@ fn xor(a: &mut [u8], b: &[u8]) {
         *x ^= *y;
     }
 }
-fn stream(s: Suite, k: &[u8], r: &[u8; 72], j: u64, m: &[u8]) -> Result<Vec<u8>, Error> {
-    let mut c = m.to_vec();
+fn stream(
+    s: Suite,
+    k: &[u8],
+    r: &[u8; 72],
+    j: u64,
+    m: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let mut c = Zeroizing::new(m.to_vec());
     let mut x = [0; 77];
     x[0] = 1;
     x[1..73].copy_from_slice(r);
@@ -284,7 +290,7 @@ pub fn seal_record(h: &Header, j: u64, m: &[u8], k: &[u8]) -> Result<Vec<u8>, Er
             let mut c = stream(h.suite, k, &r, j, m)?;
             let t = tags(h.suite, k, &r, &c)?;
             c.extend(t);
-            Ok(c)
+            Ok(c.to_vec())
         }
         _ => {
             let mut c = m.to_vec();
@@ -304,14 +310,18 @@ pub fn open_record(h: &Header, j: u64, rec: &[u8], k: &[u8]) -> Result<Zeroizing
     let plain = match h.suite {
         Suite::FortressSiv => return siv::open(&r, &n, rec, k),
         Suite::FortressCSiv => return siv::open_committing(&r, &n, rec, k),
-        Suite::CoreSiv => Aes256GcmSiv::new_from_slice(k)
-            .map_err(|_| Error::Format)?
-            .decrypt((&n).into(), payload)
-            .map_err(|_| Error::Authentication)?,
-        Suite::CoreStream => ChaCha20Poly1305::new_from_slice(k)
-            .map_err(|_| Error::Format)?
-            .decrypt((&n).into(), payload)
-            .map_err(|_| Error::Authentication)?,
+        Suite::CoreSiv => Zeroizing::new(
+            Aes256GcmSiv::new_from_slice(k)
+                .map_err(|_| Error::Format)?
+                .decrypt((&n).into(), payload)
+                .map_err(|_| Error::Authentication)?,
+        ),
+        Suite::CoreStream => Zeroizing::new(
+            ChaCha20Poly1305::new_from_slice(k)
+                .map_err(|_| Error::Format)?
+                .decrypt((&n).into(), payload)
+                .map_err(|_| Error::Authentication)?,
+        ),
         s => {
             let (c, t) = rec.split_at(h.block);
             let expected = if s.static_key_bytes().is_some() {
@@ -325,13 +335,13 @@ pub fn open_record(h: &Header, j: u64, rec: &[u8], k: &[u8]) -> Result<Zeroizing
             if s.static_key_bytes().is_some() {
                 stream(s, k, &r, j, c)?
             } else {
-                let mut m = c.to_vec();
+                let mut m = Zeroizing::new(c.to_vec());
                 xor(&mut m, &k[..h.block]);
                 m
             }
         }
     };
-    Ok(Zeroizing::new(plain))
+    Ok(plain)
 }
 
 #[cfg(unix)]

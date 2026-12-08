@@ -65,12 +65,22 @@ def main():
             assert (root / "key").read_bytes() == (root / "recovered").read_bytes()
             run(binary, root, "open", "object", "restored", "--key", "recovered")
             assert (root / "restored").read_bytes() == (root / "input").read_bytes()
+            direct = ["pq-open-signed", "object", "direct", "--packet", "packet",
+                      "--signature", "python.sig", "--sender-public", "sender.pk",
+                      "--secret", "recipient.sk"]
+            run(binary, root, *direct, ok=False)
+            assert not (root / "direct").exists()
+            run(binary, root, *direct, "--trusted-sender")
+            assert (root / "direct").read_bytes() == (root / "input").read_bytes()
             bad = bytearray((root / "python.sig").read_bytes())
             bad[-1] ^= 1
             (root / "python.sig").write_bytes(bad)
             run(binary, root, "sig-verify", "object", "--packet", "packet",
                 "--signature", "python.sig", "--sender-public", "sender.pk",
                 "--trusted-sender", ok=False)
+            direct[2] = "bad-direct"
+            run(binary, root, *direct, "--trusted-sender", ok=False)
+            assert not (root / "bad-direct").exists()
             print(f"{suite}: ML-DSA-87 cross-library OK", flush=True)
     print("7 bidirectional ML-DSA-87 signature cases passed")
 
