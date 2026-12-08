@@ -8,12 +8,14 @@ from pathlib import Path
 import re
 import tarfile
 from notice_bundle import inspect as inspect_notices
+from sbom import inspect as inspect_sbom
 
 VERSION = "1.0.0-rc.1"
 TARGETS = {"x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-apple-darwin"}
 LICENSE_ID = "LicenseRef-SOFTGREENGRASS-Research-1.0"
 NOTICE_FILES = {"THIRD-PARTY-NOTICES.json", "THIRD-PARTY-NOTICES.txt"}
-REQUIRED = NOTICE_FILES | {"sgg4", "BUILD.json", "Cargo.lock", "README.md", "SECURITY.md", "LICENSE",
+GENERATED_FILES = NOTICE_FILES | {"SBOM.cdx.json"}
+REQUIRED = GENERATED_FILES | {"sgg4", "BUILD.json", "Cargo.lock", "README.md", "SECURITY.md", "LICENSE",
             "docs/FORMAT.md", "docs/RESEARCH-CANDIDATE.md", "docs/RELEASE-GATES.md", "docs/LICENSING.md"}
 LIMIT = 64 * 1024 * 1024
 STATUS = "research-only, not independently audited"
@@ -93,13 +95,17 @@ def verify(archive, commit, target, source_tree=None):
             "notice bundle hash mismatch")
     require(metadata.get("third_party_notices_text_sha256") == sha(contents["THIRD-PARTY-NOTICES.txt"], "sha256"),
             "notice text hash mismatch")
-    inspect_notices(contents["THIRD-PARTY-NOTICES.json"], contents["THIRD-PARTY-NOTICES.txt"],
-                    contents["Cargo.lock"], commit, target)
+    notices = inspect_notices(contents["THIRD-PARTY-NOTICES.json"], contents["THIRD-PARTY-NOTICES.txt"],
+                              contents["Cargo.lock"], commit, target)
+    require(metadata.get("sbom_format") == "CycloneDX 1.6", "unexpected SBOM format")
+    require(metadata.get("sbom_sha256") == sha(contents["SBOM.cdx.json"], "sha256"), "SBOM hash mismatch")
+    inspect_sbom(contents["SBOM.cdx.json"], contents["Cargo.lock"], notices, contents["sgg4"],
+                 commit, target, VERSION)
     if source_tree is not None:
         expected = {"README.md", "SECURITY.md", "LICENSE", "Cargo.lock"}
         expected.update(p.relative_to(source_tree).as_posix()
                         for p in (source_tree / "docs").glob("*.md"))
-        require(set(contents) == expected | NOTICE_FILES | {"sgg4", "BUILD.json"}, "source file set mismatch")
+        require(set(contents) == expected | GENERATED_FILES | {"sgg4", "BUILD.json"}, "source file set mismatch")
         for name in expected:
             require(contents[name] == (source_tree / name).read_bytes(), "source mismatch: " + name)
     return metadata

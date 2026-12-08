@@ -23,3 +23,5 @@ All verification workflows fetch the exact event commit by SHA rather than a mov
 See [artifact provenance](ARTIFACT-PROVENANCE.md) for read-only inspection and opt-in main-only attestations. No automatic release or tag is created.
 
 Native archives include machine-readable and human-readable THIRD-PARTY-NOTICES from the actual core dependency graph, with exact lockfile coverage, target metadata and pending-review status. See LICENSING.md. These do not constitute legal clearance.
+
+Each candidate archive includes CycloneDX 1.6 SBOM.cdx.json with conservative locked graph, binary hashes and exact source identity. See [SBOM](SBOM.md).
