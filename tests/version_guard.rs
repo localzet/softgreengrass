@@ -134,15 +134,7 @@ fn cli_guard_workflow_and_wrong_authority() {
     };
     fs::write(p.join("input"), b"version guard").unwrap();
     assert!(run(&[
-        "seal",
-        "input",
-        "object",
-        "--suite",
-        "core-siv",
-        "--key",
-        "key",
-        "--block",
-        "4096",
+        "seal", "input", "object", "--suite", "core-siv", "--key", "key", "--block", "4096",
     ])
     .status
     .success());
@@ -178,13 +170,20 @@ fn cli_guard_workflow_and_wrong_authority() {
     ]);
     assert!(result.status.success(), "{result:?}");
     let result = run(&[
-        "vg-accept", "object", "--state", "guard", "--manifest", "manifest",
+        "vg-accept",
+        "object",
+        "--state",
+        "guard",
+        "--manifest",
+        "manifest",
     ]);
     assert!(result.status.success(), "{result:?}");
     let result = run(&["vg-status", "--state", "guard"]);
     assert!(result.status.success());
     assert_eq!(result.stdout, b"revision=1\n");
-    let result = run(&["vg-open", "object", "out", "--state", "guard", "--key", "key"]);
+    let result = run(&[
+        "vg-open", "object", "out", "--state", "guard", "--key", "key",
+    ]);
     assert!(result.status.success(), "{result:?}");
     assert_eq!(fs::read(p.join("out")).unwrap(), b"version guard");
 }
