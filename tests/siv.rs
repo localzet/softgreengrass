@@ -49,13 +49,7 @@ fn valid_outer_authentication_is_not_enough() {
     n[4..].copy_from_slice(&1u64.to_be_bytes());
     let outer = Aes256GcmSiv::new_from_slice(&key[256..288]).unwrap();
     let inner = outer
-        .decrypt(
-            (&n).into(),
-            Payload {
-                msg: &rec,
-                aad: &r,
-            },
-        )
+        .decrypt((&n).into(), Payload { msg: &rec, aad: &r })
         .unwrap();
     for offset in [0, 4095, 4096, 4159] {
         let mut changed = inner.clone();
