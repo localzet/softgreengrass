@@ -36,7 +36,11 @@ fn committing_siv_record_binding_and_misuse() {
     assert_eq!(x, bind(&h, 1, &x[..4096 + 80], &k));
     assert_eq!(x, seal_record(&h, 1, &a, &k).unwrap());
     assert_ne!(x, y);
-    let xor: Vec<u8> = x[..4096].iter().zip(&y[..4096]).map(|(a, b)| a ^ b).collect();
+    let xor: Vec<u8> = x[..4096]
+        .iter()
+        .zip(&y[..4096])
+        .map(|(a, b)| a ^ b)
+        .collect();
     assert_ne!(xor, vec![0x31; 4096]);
     assert_eq!(&open_record(&h, 1, &x, &k).unwrap()[..], &a);
     assert_eq!(&open_record(&h, 1, &y, &k).unwrap()[..], &b);
@@ -72,7 +76,13 @@ fn all_three_checks_are_required() {
     n[4..].copy_from_slice(&1u64.to_be_bytes());
     let aead = Aes256GcmSiv::new_from_slice(&k[256..]).unwrap();
     let inner = aead
-        .decrypt((&n).into(), Payload { msg: outer, aad: &d })
+        .decrypt(
+            (&n).into(),
+            Payload {
+                msg: outer,
+                aad: &d,
+            },
+        )
         .unwrap();
     for offset in [0, 4096, 4159] {
         let mut changed = inner.clone();
