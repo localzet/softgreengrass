@@ -24,7 +24,7 @@ const SIG_LEN: usize = 4635;
 const MAX_PACKET: usize = 2072;
 const DOMAIN: &[u8] = b"SGG4/SIGNED-TRANSFER/v1\0";
 
-fn bounded(path: &Path, secret: bool, max: usize) -> io::Result<Zeroizing<Vec<u8>>> {
+pub(crate) fn bounded(path: &Path, secret: bool, max: usize) -> io::Result<Zeroizing<Vec<u8>>> {
     let mut f = regular(path, secret)?;
     let len = f.metadata()?.len();
     if len > max as u64 {
@@ -35,7 +35,7 @@ fn bounded(path: &Path, secret: bool, max: usize) -> io::Result<Zeroizing<Vec<u8
     Ok(bytes)
 }
 
-fn signing_key(bytes: &[u8]) -> io::Result<SigningKey<MlDsa87>> {
+pub(crate) fn signing_key(bytes: &[u8]) -> io::Result<SigningKey<MlDsa87>> {
     if bytes.len() != SK_LEN || &bytes[..8] != SK_MAGIC {
         return Err(invalid());
     }
@@ -43,13 +43,13 @@ fn signing_key(bytes: &[u8]) -> io::Result<SigningKey<MlDsa87>> {
     Ok(SigningKey::from_seed(&(*seed).into()))
 }
 
-fn public_bytes(sk: &SigningKey<MlDsa87>) -> Vec<u8> {
+pub(crate) fn public_bytes(sk: &SigningKey<MlDsa87>) -> Vec<u8> {
     let mut out = PK_MAGIC.to_vec();
     out.extend_from_slice(&sk.verifying_key().to_bytes());
     out
 }
 
-fn verifying_key(bytes: &[u8]) -> io::Result<VerifyingKey<MlDsa87>> {
+pub(crate) fn verifying_key(bytes: &[u8]) -> io::Result<VerifyingKey<MlDsa87>> {
     if bytes.len() != PK_LEN || &bytes[..8] != PK_MAGIC {
         return Err(invalid());
     }

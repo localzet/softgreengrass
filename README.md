@@ -54,3 +54,7 @@ Detached ML-DSA-87 sender authentication for a computational SGG4 object and its
 ## Authenticated threshold recovery (experimental)
 
 Use `auth-shares` with trusted original shares, then `recover-authenticated` with a private one-attempt verifier bundle, public masked tags and a durable registry. See [the format and conditional proof](docs/SHARE-AUTH.md). No change to legacy sharing; no fallback to unauthenticated recovery.
+
+## VERSION-GUARD v1 (experimental)
+
+Signed computational snapshot chains with a pinned authority and trusted durable local head. Use `vg-init`, `vg-sign`, `vg-accept`, `vg-open`. See [format and freshness assumptions](docs/VERSION-GUARD.md). No absolute freshness against state rollback, no distributed consensus, and no integration with ABSOLUTE or MULTIVERSE.

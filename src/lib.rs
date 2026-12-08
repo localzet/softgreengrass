@@ -356,3 +356,5 @@ pub mod multiverse;
 pub mod signatures;
 #[cfg(unix)]
 pub mod threshold;
+#[cfg(unix)]
+pub mod version_guard;
