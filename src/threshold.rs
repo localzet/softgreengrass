@@ -320,3 +320,31 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod exhaustive_field_tests {
+    use super::{inv, mul};
+
+    #[test]
+    fn all_gf256_products_match_polynomial_reference() {
+        for a in 0u8..=255 {
+            for b in 0u8..=255 {
+                let mut product = 0u16;
+                for i in 0..8 {
+                    if b & (1 << i) != 0 {
+                        product ^= u16::from(a) << i;
+                    }
+                }
+                for i in (8..=14).rev() {
+                    if product & (1 << i) != 0 {
+                        product ^= 0x11b << (i - 8);
+                    }
+                }
+                assert_eq!(u16::from(mul(a, b)), product, "{a} * {b}");
+            }
+            if a != 0 {
+                assert_eq!(mul(a, inv(a)), 1);
+            }
+        }
+    }
+}

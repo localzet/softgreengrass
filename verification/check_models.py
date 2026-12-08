@@ -153,6 +153,30 @@ def sharing():
     print(f"EXHAUSTIVE GF256: 255 inverses; {total} interpolation subsets", flush=True)
 
 
+def geometry():
+    # Bound size formulas with a symbolic record count; relax B+tag to
+    # its maximum, then prove the largest possible expression fits u64.
+    n, record, size = Ints("n record size")
+    for limit, overhead, bound, name in (
+        ((1 << 20)-1, 272, 41, "SGG4 object"),
+        ((1 << 20)-1, 132, 41, "SGG4 absolute envelope"),
+        (1 << 20, 128, 47, "SGG3 object"),
+    ):
+        bmax = (1 << 22) if name.startswith("SGG3") else (1 << 20)
+        multiplier = 16 if name.startswith("SGG3") else 1
+        # Both formulas are nonnegative and monotonic; the largest
+        # coefficients provide a conservative linear upper bound.
+        max_size = (96 + multiplier * (320 + n*(bmax+overhead))
+                    if multiplier == 16 else 72 + (n+1)*(bmax+overhead))
+        prove(name + " size bound", [n >= 1, n <= limit, record >= 0,
+                                    size >= 0, size <= max_size],
+              And(size >= 0, size < (1 << bound)))
+    d = 5 + (n+1)*(((1 << 20)+132+63)//64)
+    prove("SHARE-AUTH maximum polynomial degree and union bound",
+          [n >= 1, n < (1 << 20)],
+          And(d < (1 << 35), 16*d*(1 << 481) < ((1 << 521)-1)))
+
+
 def states():
     # Abstract serialized create_new + durable non-rollbackable ledger.
     # 'started' is cryptographic use after the burn has completed; failed
@@ -202,5 +226,6 @@ if __name__ == "__main__":
     field(521, 1, 9)
     word_arithmetic()
     sharing()
+    geometry()
     states()
     print(f"PASS: {checks} SMT obligations and exhaustive interpolation checks", flush=True)
