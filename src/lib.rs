@@ -353,4 +353,6 @@ pub mod hybrid;
 #[cfg(unix)]
 pub mod multiverse;
 #[cfg(unix)]
+pub mod signatures;
+#[cfg(unix)]
 pub mod threshold;
