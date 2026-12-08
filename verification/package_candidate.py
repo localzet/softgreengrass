@@ -29,11 +29,13 @@ def main():
         "target": target, "commit": commit, "source_date_epoch": epoch,
         "rustc": subprocess.check_output(["rustc", "+1.100.1", "-vV"], text=True),
         "cargo_lock_sha256": sha(Path("Cargo.lock"), "sha256"),
+        "license_id": "LicenseRef-SOFTGREENGRASS-Research-1.0",
+        "license_sha256": sha(Path("LICENSE"), "sha256"),
         "binary_sha256": sha(binary, "sha256"), "binary_sha512": sha(binary, "sha512"),
     }
     contents = {"sgg4": (binary.read_bytes(), 0o755),
                 "BUILD.json": ((json.dumps(metadata, indent=2, sort_keys=True) + "\n").encode(), 0o644)}
-    for path in [Path("README.md"), Path("SECURITY.md"), Path("Cargo.lock"), *sorted(Path("docs").glob("*.md"))]:
+    for path in [Path("README.md"), Path("SECURITY.md"), Path("LICENSE"), Path("Cargo.lock"), *sorted(Path("docs").glob("*.md"))]:
         contents[path.as_posix()] = (path.read_bytes(), 0o644)
     with archive.open("xb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=epoch) as gz:
         with tarfile.open(fileobj=gz, mode="w", format=tarfile.USTAR_FORMAT) as tar:

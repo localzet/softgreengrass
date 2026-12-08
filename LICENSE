@@ -1,0 +1,159 @@
+SOFTGREENGRASS RESEARCH LICENSE
+Version 1.0
+Project identifier: LicenseRef-SOFTGREENGRASS-Research-1.0
+Copyright (c) 2026 the respective SOFTGREENGRASS copyright holders.
+
+1. Scope and adoption
+
+This License applies to the SOFTGREENGRASS source code, object code,
+documentation, test suites, specifications and other copyrightable project
+materials (the "Work") that the relevant copyright holders ("Licensors")
+expressly designate as subject to this License. An unapproved license proposal
+or pull request is not itself such a designation. Each Licensor grants rights
+only to the extent that the Licensor has authority to grant them.
+
+Third-party components and materials separately identified as subject to other
+terms remain governed by their own licenses. This License does not replace,
+restrict or relicense rights independently granted under those terms.
+
+"You" means the individual or organization exercising rights under this License.
+
+2. Permitted purpose
+
+"Research Use" means studying, teaching, evaluating, reproducing, testing,
+benchmarking, developing experimental modifications, performing security
+research, or conducting non-operational proofs of concept involving the Work.
+
+Research Use includes academic, personal, institutional and internal industrial
+research, independent audits, funded research, paid research and education,
+provided that the Work is used for the research purpose and not as an
+operational product, service or security dependency. Lawful testing using
+synthetic or authorized test data in controlled environments is permitted.
+
+Research Use does not include protecting live operational assets, deploying the
+Work as a production or operational security component, offering operational
+encryption or storage services, or integrating the Work into a product or
+service supplied for operational use, regardless of whether a fee is charged.
+
+3. Copyright grant
+
+Subject to this License, each Licensor grants You a worldwide, royalty-free,
+nonexclusive license, for the applicable copyright term, to use, reproduce,
+execute, study, modify, prepare derivative works of, and redistribute the Work
+in source or binary form for Research Use.
+
+You may conduct and publish independent research, criticism, benchmarks,
+comparisons, test results, vulnerability findings and other research outputs.
+This License does not require the Licensors' approval of such publication, does
+not impose confidentiality or a mandatory disclosure embargo, and does not
+claim ownership of independent findings or output that does not contain
+protected portions of the Work. Rights available independently under applicable
+law, including copyright exceptions, are unaffected.
+
+4. Redistribution and modifications
+
+When redistributing the Work or a derivative containing protected portions of
+the Work under this License, You must:
+
+(a) preserve applicable copyright, attribution, license and third-party notices;
+
+(b) provide a complete copy of this License, retain the research-only and
+    unaudited-status notices, and clearly identify modified versions and the
+    fact that they are not endorsed by the original Licensors;
+
+(c) license the covered portions of the distributed derivative, including Your
+    modifications to those portions, under this same version of this License,
+    to the extent You have the necessary rights; and
+
+(d) if distributing object code, make the corresponding source of the covered
+    portions, including modifications and the build instructions needed to
+    reproduce that object code, available to the recipients without additional
+    license fees, either alongside it or through a clearly identified source
+    location that remains available while You distribute the object code.
+
+You need not publish or disclose private modifications that You do not
+redistribute. This License does not impose its terms on independently authored
+software merely because that software interoperates with the Work, nor on
+independently licensed dependencies. Their separate license conditions still
+apply. Recipients receive the applicable research rights directly from the
+relevant Licensors. Do not impose further restrictions on exercise of the
+rights granted by this License.
+
+5. Uses requiring separate permission
+
+Production or other operational use, commercial exploitation of the Work as a
+product or operational service, and redistribution for those purposes are not
+granted by this License. They require a separate written authorization from
+the relevant rightsholders. Paid research or education permitted by Section 2
+does not by itself require such authorization.
+
+No permission is granted to represent the Work as independently audited,
+certified or endorsed by the Licensors when it is not. Accurate reporting of
+actual third-party review is permitted.
+
+6. Other rights
+
+To the extent a Licensor controls patent claims necessarily infringed by the
+exercise of the copyright grant for Research Use of that Licensor's
+contribution, that Licensor grants a nonexclusive, worldwide, royalty-free
+license under those claims solely for the Research Use permitted here. No
+patent license is granted for other purposes or for claims controlled by
+others. No ownership of patents, trademarks or other intellectual property is
+transferred.
+
+This License grants no trademark or endorsement rights, except the limited
+right to identify the origin of the Work and accurately describe modified
+versions. All rights not expressly granted or independently available under
+law are reserved. Nothing requires You to assign Your own intellectual
+property to the Licensors.
+
+7. Experimental status; no warranty
+
+THE WORK IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE, NON-INFRINGEMENT, ACCURACY, AVAILABILITY OR SECURITY, TO THE MAXIMUM
+EXTENT PERMITTED BY APPLICABLE LAW.
+
+THE WORK IS EXPERIMENTAL. THE LICENSE DOES NOT REPRESENT THAT ANY CONSTRUCTION,
+IMPLEMENTATION OR RELEASE IS SECURE, STANDARDIZED, CERTIFIED, FREE OF
+VULNERABILITIES OR INDEPENDENTLY AUDITED. YOU ARE RESPONSIBLE FOR YOUR
+RESEARCH ENVIRONMENT, AUTHORIZATION, TEST DATA AND ASSESSMENT OF RISK.
+
+8. Limitation of liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, NO LICENSOR OR CONTRIBUTOR
+IS LIABLE UNDER THIS LICENSE FOR INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY OR
+CONSEQUENTIAL DAMAGES, LOSS OF DATA, PROFITS, BUSINESS OR GOODWILL, OR FOR
+CLAIMS ARISING FROM USE OR INABILITY TO USE THE WORK, WHETHER IN CONTRACT,
+TORT OR OTHERWISE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+Nothing in this License excludes or limits liability or mandatory rights
+that cannot lawfully be excluded or limited.
+
+9. Termination and reinstatement
+
+Rights under this License terminate upon material violation of its conditions.
+If You cease the violation and cure it within 30 days after first discovering
+it or receiving notice, whichever occurs first, Your rights are reinstated
+unless the relevant Licensor has already terminated them by written notice
+after a previous material violation. Compliant recipients do not lose their
+rights merely because an upstream distributor violates this License.
+
+Except for termination under this section, a later change of licensing terms
+does not revoke the rights already granted for a copy validly received under
+this version. Sections concerning reserved rights, warranties, liability and
+the effect of termination survive to the extent applicable.
+
+10. Interpretation
+
+If a provision is unenforceable under applicable law, the remaining provisions
+continue to apply to the extent permitted by that law. This text is the
+authoritative English license; explanatory translations are informational.
+No change to the terms applicable to an existing licensed copy is implied by
+a new version of this License.
+
+For separate licensing inquiries, use the project's official repository:
+https://github.com/localzet/softgreengrass
+Do not include secrets or undisclosed vulnerabilities in public issues.
+
+END OF SOFTGREENGRASS RESEARCH LICENSE, VERSION 1.0

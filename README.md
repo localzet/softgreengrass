@@ -1,6 +1,15 @@
 # SOFTGREENGRASS — SGG4 Rust
 Experimental implementation of six published SGG4 profiles and the FORTRESS-C, FORTRESS-SIV and FORTRESS-C-SIV extensions. Not independently audited. Do not rely on this as the sole protection for sensitive data.
 
+## License
+
+Proposed **SOFTGREENGRASS Research License 1.0** (SGG-RL 1.0): source-available
+research use, education, independent audit and redistribution under its terms.
+Operational deployment or commercial exploitation outside permitted research
+requires separate written authorization. Not OSI open source. See [LICENSE](LICENSE)
+and [licensing notes](docs/LICENSING.md); adoption by the rightsholders and
+third-party notice review remain release gates.
+
 ## Build and verification
 ```sh
 cargo test --locked --all-targets
@@ -85,6 +94,6 @@ See [profile guarantees and release gates](docs/RELEASE-GATES.md) and [internal 
 
 ## Research candidate preparation
 
-The candidate version is `1.0.0-rc.1` (not a published tag). `sgg4 --version` reports the crate version. See [native builds, large-file stress and packaging](docs/RESEARCH-CANDIDATE.md). CI artifacts only, no stable release or license selection.
+The candidate version is `1.0.0-rc.1` (not a published tag). `sgg4 --version` reports the crate version. See [native builds, large-file stress and packaging](docs/RESEARCH-CANDIDATE.md). CI artifacts only; no stable release. License adoption and third-party notice review remain required.
 
 [Artifact verification and optional build provenance](docs/ARTIFACT-PROVENANCE.md): validate archive structure, expected commit/target and checksums, then require GitHub signed provenance before executing a distributed candidate. No automatic public release.

@@ -4,6 +4,7 @@ on:
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'LICENSE'
       - 'src/**'
       - 'verification/package_candidate.py'
       - 'verification/verify_candidate.py'
@@ -17,6 +18,7 @@ on:
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'LICENSE'
       - 'src/**'
       - 'verification/package_candidate.py'
       - 'verification/verify_candidate.py'

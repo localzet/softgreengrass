@@ -7,7 +7,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
-from verify_candidate import verify, VERSION, STATUS, REQUIRED
+from verify_candidate import verify, VERSION, STATUS, REQUIRED, LICENSE_ID
 
 COMMIT = "12" * 32
 TARGET = "aarch64-apple-darwin"
@@ -27,7 +27,9 @@ class ArchiveTests(unittest.TestCase):
                      "rustc": f"rustc 1.100.1 (fixture)\nhost: {TARGET}\n",
                      "binary_sha256": digest(self.files["sgg4"]),
                      "binary_sha512": digest(self.files["sgg4"], "sha512"),
-                     "cargo_lock_sha256": digest(self.files["Cargo.lock"])}
+                     "cargo_lock_sha256": digest(self.files["Cargo.lock"]),
+                     "license_id": LICENSE_ID,
+                     "license_sha256": digest(self.files["LICENSE"])}
         self.files["BUILD.json"] = json.dumps(self.meta).encode()
 
     def pack(self, extra=None, duplicate=False):
@@ -109,6 +111,41 @@ class ArchiveTests(unittest.TestCase):
         with patch("verify_candidate.LIMIT", 16384):
             with self.assertRaisesRegex(ValueError, "decompressed archive size"):
                 self.verify()
+
+    def test_missing_license(self):
+        del self.files["LICENSE"]
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "missing required"):
+            self.verify()
+
+    def test_changed_license(self):
+        self.files["LICENSE"] = b"unrelated license"
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "license hash mismatch"):
+            self.verify()
+
+    def test_wrong_license_identifier(self):
+        self.meta["license_id"] = "MIT"
+        self.files["BUILD.json"] = json.dumps(self.meta).encode()
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "wrong project license"):
+            self.verify()
+
+    def test_changed_license_with_recomputed_hash_and_trusted_tree(self):
+        source = self.p / "trusted"
+        for name, data in self.files.items():
+            if name not in ("sgg4", "BUILD.json"):
+                path = source / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+        self.files["LICENSE"] = b"substituted terms"
+        self.meta["license_sha256"] = digest(self.files["LICENSE"])
+        self.files["BUILD.json"] = json.dumps(self.meta).encode()
+        self.pack()
+        # Internal hashes alone are not authorization for different terms.
+        self.verify()
+        with self.assertRaisesRegex(ValueError, "source mismatch: LICENSE"):
+            verify(self.archive, COMMIT, TARGET, source)
 
     def test_duplicate_json_key(self):
         self.files["BUILD.json"] = b'{"commit":"x","commit":"y"}'

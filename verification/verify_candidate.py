@@ -10,8 +10,9 @@ import tarfile
 
 VERSION = "1.0.0-rc.1"
 TARGETS = {"x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-apple-darwin"}
-REQUIRED = {"sgg4", "BUILD.json", "Cargo.lock", "README.md", "SECURITY.md",
-            "docs/FORMAT.md", "docs/RESEARCH-CANDIDATE.md", "docs/RELEASE-GATES.md"}
+LICENSE_ID = "LicenseRef-SOFTGREENGRASS-Research-1.0"
+REQUIRED = {"sgg4", "BUILD.json", "Cargo.lock", "README.md", "SECURITY.md", "LICENSE",
+            "docs/FORMAT.md", "docs/RESEARCH-CANDIDATE.md", "docs/RELEASE-GATES.md", "docs/LICENSING.md"}
 LIMIT = 64 * 1024 * 1024
 STATUS = "research-only, not independently audited"
 
@@ -82,8 +83,11 @@ def verify(archive, commit, target, source_tree=None):
         require(metadata.get("binary_" + alg) == sha(contents["sgg4"], alg), "binary hash mismatch")
     require(metadata.get("cargo_lock_sha256") == sha(contents["Cargo.lock"], "sha256"),
             "embedded lockfile hash mismatch")
+    require(metadata.get("license_id") == LICENSE_ID, "wrong project license identifier")
+    require(metadata.get("license_sha256") == sha(contents["LICENSE"], "sha256"),
+            "embedded license hash mismatch")
     if source_tree is not None:
-        expected = {"README.md", "SECURITY.md", "Cargo.lock"}
+        expected = {"README.md", "SECURITY.md", "LICENSE", "Cargo.lock"}
         expected.update(p.relative_to(source_tree).as_posix()
                         for p in (source_tree / "docs").glob("*.md"))
         require(set(contents) == expected | {"sgg4", "BUILD.json"}, "source file set mismatch")

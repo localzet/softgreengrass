@@ -30,3 +30,5 @@ The `pq-open-signed` API closes the split verification/use gap for published pla
 Internal review findings and outstanding release blockers: [INTERNAL-REVIEW.md](docs/INTERNAL-REVIEW.md). Dependency advisory CI does not replace independent code review. FORTRESS owned stream buffers now use Zeroizing; no full erasure or constant-time certification.
 
 [Release gates and profile matrix](docs/RELEASE-GATES.md) distinguish research prerelease from production acceptance. No stable 1.0 claim; external review is not yet available.
+
+Proposed [SGG-RL 1.0](LICENSE) is a source-available research license, not a security guarantee or independent audit. See [licensing notes](docs/LICENSING.md); no release until rights, license adoption and third-party notices are reviewed.
