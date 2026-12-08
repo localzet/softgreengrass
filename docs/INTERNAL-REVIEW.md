@@ -21,3 +21,7 @@ The unit test emulates replacement after a successful authenticated first-pass d
 ## Release gate
 
 Before a production 1.0 claim: resolve advisory findings, complete actual external expert review of the novel constructions and implementation, perform architecture-specific leakage and crash/rollback validation, expand independent interoperability/KATs (especially transport and HQC), run long fuzz campaigns and review supported platforms. Tests and SMT models are evidence but not substitutes. Do not mark the code audited or secure for production based on this internal review. 
+
+## A-03 follow-up: RUSTSEC-2026-0620
+
+The first advisory scan (48126384023) flagged curve25519-dalek 4.1.3 in core and fuzz; the HQC graph had zero matching vulnerabilities. The advisory of 2026-11-29 explicitly excludes X25519 x-only multiplication, but the affected version is removed rather than ignored. Replace x25519-dalek 2.0.1 with the patched curve25519-dalek 5.1.0, using its clamped Montgomery multiplication with zeroized secret buffers and constant-time all-zero rejection. Wire encoding unchanged; RFC 7748 agreement vector and low-order rejection tests added. Require fresh locked scans of all three graphs. https://rustsec.org/advisories/RUSTSEC-2026-0620.html

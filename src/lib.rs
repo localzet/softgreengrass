@@ -195,13 +195,7 @@ fn xor(a: &mut [u8], b: &[u8]) {
         *x ^= *y;
     }
 }
-fn stream(
-    s: Suite,
-    k: &[u8],
-    r: &[u8; 72],
-    j: u64,
-    m: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, Error> {
+fn stream(s: Suite, k: &[u8], r: &[u8; 72], j: u64, m: &[u8]) -> Result<Zeroizing<Vec<u8>>, Error> {
     let mut c = Zeroizing::new(m.to_vec());
     let mut x = [0; 77];
     x[0] = 1;

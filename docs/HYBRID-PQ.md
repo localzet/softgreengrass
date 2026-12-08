@@ -36,4 +36,4 @@ sgg4 open object.sgg restored.bin --key received.key
 
 The --trusted-recipient flag acknowledges a prerequisite, not a verification operation. The original key is retained. Use fresh computational keys per object.
 
-References: NIST FIPS 203; NIST SP 800-227 (2025), section 4.6; RFC 7748; RFC 8452. RustCrypto ml-kem 0.3.4 and x25519-dalek 2.0.1. Independent audit and standardized KAT validation of the dependency/backend remain required.
+References: NIST FIPS 203; NIST SP 800-227 (2025), section 4.6; RFC 7748; RFC 8452. RustCrypto ml-kem 0.3.4 and curve25519-dalek 5.1.0 (RFC 7748 clamped Montgomery multiplication, all-zero rejection). Independent audit and standardized KAT validation of the dependency/backend remain required.

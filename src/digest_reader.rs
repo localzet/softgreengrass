@@ -32,4 +32,3 @@ impl<R: Read> Read for HashReader<R> {
         Ok(n)
     }
 }
-

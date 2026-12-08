@@ -315,7 +315,14 @@ pub fn open_file(
     let key_len = k.metadata()?.len();
     let mut result = None;
     staged(dst, |out| {
-        result = Some(open_data(&mut f, len, &mut k, key_len, Some(out), expected)?);
+        result = Some(open_data(
+            &mut f,
+            len,
+            &mut k,
+            key_len,
+            Some(out),
+            expected,
+        )?);
         Ok(())
     })?;
     result.ok_or_else(invalid)
