@@ -28,12 +28,6 @@ jobs:
           test "$(git rev-parse --show-object-format)" = "$format"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - run: rustup toolchain install stable --profile minimal
-      - name: Resolve added dependencies (branch bootstrap only)
-        run: |
-          cargo +stable metadata --format-version 1 > /dev/null
-          echo '--- BEGIN CARGO LOCK ---'
-          cat Cargo.lock
-          echo '--- END CARGO LOCK ---'
       - name: Rust formatting and lint gates
         run: |
           rustup component add clippy rustfmt --toolchain stable
