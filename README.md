@@ -70,3 +70,7 @@ Both prime-field tag engines and share authentication now use fixed-width arithm
 ## Security testing
 
 Deterministic mutation regressions plus isolated coverage-guided fuzz targets for headers, records, HYBRID-PQ, ORAM and authenticated file operations. See [fuzzing instructions](docs/FUZZING.md). No production security certification.
+
+## Formal model checks
+
+Separate SMT and exhaustive finite-field verification in `verification/`; see [scope and correspondence](docs/FORMAL-MODELS.md). Not full Rust refinement, cryptographic proof or audit.
