@@ -7,6 +7,7 @@ use aes_gcm_siv::{
     aead::{Aead, KeyInit, Payload},
     Aes256GcmSiv,
 };
+use curve25519_dalek::{constants::X25519_BASEPOINT, montgomery::MontgomeryPoint};
 use ml_kem::{
     ml_kem_1024::Ciphertext, Decapsulate, DecapsulationKey1024, Encapsulate, EncapsulationKey1024,
     KeyExport, TryKeyInit,
@@ -17,7 +18,6 @@ use std::{
     path::Path,
 };
 use subtle::ConstantTimeEq;
-use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::Zeroizing;
 
 const PK_MAGIC: &[u8; 8] = b"SGG4HPK1";
@@ -29,32 +29,44 @@ const SK_BYTES: usize = 104;
 const PREFIX: usize = 1736;
 const DOMAIN: &[u8] = b"SGG4/HYBRID-PQ/v1\0";
 
-fn public_bytes(dk: &DecapsulationKey1024, x: &StaticSecret) -> Vec<u8> {
+// RFC 7748 X25519 uses clamped Montgomery multiplication. No Edwards
+// or Ristretto operation is exposed. Reject all-zero results at both ends.
+fn x_public(secret: &[u8; 32]) -> [u8; 32] {
+    X25519_BASEPOINT.mul_clamped(*secret).to_bytes()
+}
+
+fn x_shared(secret: &[u8; 32], public: [u8; 32]) -> io::Result<Zeroizing<[u8; 32]>> {
+    let point = Zeroizing::new(MontgomeryPoint(public).mul_clamped(*secret));
+    let out = Zeroizing::new(point.to_bytes());
+    if bool::from(out.as_slice().ct_eq(&[0; 32])) {
+        return Err(invalid());
+    }
+    Ok(out)
+}
+
+fn public_bytes(dk: &DecapsulationKey1024, x: &[u8; 32]) -> Vec<u8> {
     let mut p = Vec::with_capacity(PK_BYTES);
     p.extend_from_slice(PK_MAGIC);
     p.extend_from_slice(&dk.encapsulation_key().to_bytes());
-    p.extend_from_slice(PublicKey::from(x).as_bytes());
+    p.extend_from_slice(&x_public(x));
     p
 }
 
-fn private_parts(sk: &[u8]) -> io::Result<(DecapsulationKey1024, StaticSecret)> {
+fn private_parts(sk: &[u8]) -> io::Result<(DecapsulationKey1024, Zeroizing<[u8; 32]>)> {
     if sk.len() != SK_BYTES || &sk[..8] != SK_MAGIC {
         return Err(invalid());
     }
     let seed = Zeroizing::new(<[u8; 64]>::try_from(&sk[8..72]).map_err(|_| invalid())?);
     let x = Zeroizing::new(<[u8; 32]>::try_from(&sk[72..]).map_err(|_| invalid())?);
-    Ok((
-        DecapsulationKey1024::from_seed((*seed).into()),
-        StaticSecret::from(*x),
-    ))
+    Ok((DecapsulationKey1024::from_seed((*seed).into()), x))
 }
 
-fn public_parts(pk: &[u8]) -> io::Result<(EncapsulationKey1024, PublicKey)> {
+fn public_parts(pk: &[u8]) -> io::Result<(EncapsulationKey1024, [u8; 32])> {
     if pk.len() != PK_BYTES || &pk[..8] != PK_MAGIC {
         return Err(invalid());
     }
     let ek = EncapsulationKey1024::new_from_slice(&pk[8..8 + ML_BYTES]).map_err(|_| invalid())?;
-    let x = PublicKey::from(<[u8; 32]>::try_from(&pk[8 + ML_BYTES..]).map_err(|_| invalid())?);
+    let x = <[u8; 32]>::try_from(&pk[8 + ML_BYTES..]).map_err(|_| invalid())?;
     Ok((ek, x))
 }
 
@@ -116,11 +128,7 @@ pub fn wrap(envelope: &[u8], pk: &[u8]) -> io::Result<Vec<u8>> {
     let (ek, recipient) = public_parts(pk)?;
     let mut ephemeral = Zeroizing::new([0u8; 32]);
     rng(&mut ephemeral[..])?;
-    let x = StaticSecret::from(*ephemeral);
-    let dh = x.diffie_hellman(&recipient);
-    if !dh.was_contributory() {
-        return Err(invalid());
-    }
+    let dh = x_shared(&ephemeral, recipient)?;
     let (ct, ss) = ek.encapsulate();
     let ss = Zeroizing::new(ss);
     let mut out = Vec::with_capacity(PREFIX + envelope.len() - 72 + 16);
@@ -128,9 +136,9 @@ pub fn wrap(envelope: &[u8], pk: &[u8]) -> io::Result<Vec<u8>> {
     out.extend_from_slice(h.bytes());
     out.extend_from_slice(&fingerprint(pk));
     out.extend_from_slice(&ct);
-    out.extend_from_slice(PublicKey::from(&x).as_bytes());
+    out.extend_from_slice(&x_public(&ephemeral));
     let info = transcript(pk, &out);
-    let key = combine(&ss[..], dh.as_bytes(), &info)?;
+    let key = combine(&ss[..], &dh[..], &info)?;
     let encrypted = Aes256GcmSiv::new_from_slice(&key[..])
         .map_err(|_| invalid())?
         .encrypt(
@@ -162,17 +170,12 @@ pub fn unwrap(packet: &[u8], secret: &[u8]) -> io::Result<Zeroizing<Vec<u8>>> {
         return Err(invalid());
     }
     let ct = Ciphertext::try_from(&packet[136..136 + ML_BYTES]).map_err(|_| invalid())?;
-    let sender = PublicKey::from(
-        <[u8; 32]>::try_from(&packet[136 + ML_BYTES..PREFIX]).map_err(|_| invalid())?,
-    );
-    let dh = x.diffie_hellman(&sender);
-    if !dh.was_contributory() {
-        return Err(invalid());
-    }
+    let sender = <[u8; 32]>::try_from(&packet[136 + ML_BYTES..PREFIX]).map_err(|_| invalid())?;
+    let dh = x_shared(&x, sender)?;
     // ML-KEM performs implicit rejection. AEAD detects the wrong shared secret.
     let ss = Zeroizing::new(dk.decapsulate(&ct));
     let info = transcript(&pk, &packet[..PREFIX]);
-    let key = combine(&ss[..], dh.as_bytes(), &info)?;
+    let key = combine(&ss[..], &dh[..], &info)?;
     let body = Zeroizing::new(
         Aes256GcmSiv::new_from_slice(&key[..])
             .map_err(|_| invalid())?
@@ -218,4 +221,30 @@ pub fn unwrap_file(packet: &Path, secret: &Path, output: &Path) -> io::Result<()
     let sk = read_bounded(secret, true, SK_BYTES)?;
     let env = unwrap(&p, &sk)?;
     staged(output, |f| f.write_all(&env))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rfc7748_x25519_agreement() {
+        let bytes = |s: &str| <[u8; 32]>::try_from(hex::decode(s).unwrap()).unwrap();
+        let alice = bytes("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a");
+        let bob = bytes("5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb");
+        let a = bytes("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a");
+        let b = bytes("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f");
+        let shared = bytes("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742");
+        assert_eq!(x_public(&alice), a);
+        assert_eq!(x_public(&bob), b);
+        assert_eq!(*x_shared(&alice, b).unwrap(), shared);
+        assert_eq!(*x_shared(&bob, a).unwrap(), shared);
+        assert!(x_shared(&alice, [0; 32]).is_err());
+        let mut one = [0; 32];
+        one[0] = 1;
+        assert!(x_shared(&alice, one).is_err());
+        let mut noncanonical = b;
+        noncanonical[31] ^= 0x80;
+        assert_eq!(*x_shared(&alice, noncanonical).unwrap(), shared);
+    }
 }

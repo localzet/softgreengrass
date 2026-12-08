@@ -2,6 +2,7 @@
 //! The state directory and signer must be trusted and protected from rollback.
 use crate::{
     container::{absent, eof, exact, invalid, open_data, parent, regular, staged},
+    digest_reader::HashReader,
     signatures::{bounded, public_bytes, signing_key, verifying_key},
     Header,
 };
@@ -22,36 +23,6 @@ const DOMAIN: &[u8] = b"SGG4/VERSION-GUARD/v1\0";
 const BODY: usize = 376;
 const MANIFEST: usize = BODY + 4627;
 const ANCHOR: usize = 2640;
-
-struct HashReader<R> {
-    inner: R,
-    a: Sha512,
-    b: Sha3_512,
-}
-impl<R: Read> HashReader<R> {
-    fn new(inner: R) -> Self {
-        Self {
-            inner,
-            a: Sha512::new(),
-            b: Sha3_512::new(),
-        }
-    }
-
-    fn finish(self) -> [u8; 128] {
-        let mut d = [0; 128];
-        d[..64].copy_from_slice(&self.a.finalize());
-        d[64..].copy_from_slice(&self.b.finalize());
-        d
-    }
-}
-impl<R: Read> Read for HashReader<R> {
-    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let n = self.inner.read(buf)?;
-        self.a.update(&buf[..n]);
-        self.b.update(&buf[..n]);
-        Ok(n)
-    }
-}
 
 fn digest(bytes: &[u8]) -> [u8; 128] {
     let mut d = [0; 128];
@@ -258,8 +229,16 @@ pub fn open(state: &Path, object: &Path, key: &Path, output: &Path) -> io::Resul
     }
     let mut reader = HashReader::new(f);
     let mut k = regular(key, true)?;
+    let key_len = k.metadata()?.len();
     staged(output, |out| {
-        let h = open_data(&mut reader, len, &mut k, Some(out), Some(expected.suite()))?;
+        let h = open_data(
+            &mut reader,
+            len,
+            &mut k,
+            key_len,
+            Some(out),
+            Some(expected.suite()),
+        )?;
         if h != expected || reader.finish().as_slice() != &m[248..BODY] {
             return Err(invalid());
         }

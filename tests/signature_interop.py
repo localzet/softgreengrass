@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 
-from cryptography.hazmat.primitives.asymmetric import mldsa
+from cryptography.hazmat.primitives.asymmetric import mldsa, x25519
 
 PROFILES = (
     "core-siv", "core-stream", "fortress-2", "fortress-3",
@@ -33,6 +33,10 @@ def main():
             run(binary, root, "seal", "input", "object", "--suite", suite,
                 "--key", "key", "--block", "4096")
             run(binary, root, "pq-keygen", "--secret", "recipient.sk", "--public", "recipient.pk")
+            recipient_secret = (root / "recipient.sk").read_bytes()
+            recipient_public = (root / "recipient.pk").read_bytes()
+            xkey = x25519.X25519PrivateKey.from_private_bytes(recipient_secret[72:104])
+            assert xkey.public_key().public_bytes_raw() == recipient_public[1576:1608]
             run(binary, root, "pq-wrap", "--key", "key", "--public", "recipient.pk",
                 "--output", "packet", "--trusted-recipient")
             run(binary, root, "sig-keygen", "--secret", "sender.sk", "--public", "sender.pk")
@@ -65,12 +69,22 @@ def main():
             assert (root / "key").read_bytes() == (root / "recovered").read_bytes()
             run(binary, root, "open", "object", "restored", "--key", "recovered")
             assert (root / "restored").read_bytes() == (root / "input").read_bytes()
+            direct = ["pq-open-signed", "object", "direct", "--packet", "packet",
+                      "--signature", "python.sig", "--sender-public", "sender.pk",
+                      "--secret", "recipient.sk"]
+            run(binary, root, *direct, ok=False)
+            assert not (root / "direct").exists()
+            run(binary, root, *direct, "--trusted-sender")
+            assert (root / "direct").read_bytes() == (root / "input").read_bytes()
             bad = bytearray((root / "python.sig").read_bytes())
             bad[-1] ^= 1
             (root / "python.sig").write_bytes(bad)
             run(binary, root, "sig-verify", "object", "--packet", "packet",
                 "--signature", "python.sig", "--sender-public", "sender.pk",
                 "--trusted-sender", ok=False)
+            direct[2] = "bad-direct"
+            run(binary, root, *direct, "--trusted-sender", ok=False)
+            assert not (root / "bad-direct").exists()
             print(f"{suite}: ML-DSA-87 cross-library OK", flush=True)
     print("7 bidirectional ML-DSA-87 signature cases passed")
 

@@ -26,6 +26,10 @@ fn signed_transfer_rejects_substitutions() {
     assert_eq!(fs::metadata(&sk).unwrap().len(), 40);
     assert_eq!(fs::metadata(&sig).unwrap().len(), 4635);
     signatures::verify(&object, &packet, &sig, &pk).unwrap();
+    let direct = p.join("direct");
+    signatures::open_signed(&object, &packet, &sig, &pk, &rsk, &direct).unwrap();
+    assert_eq!(fs::read(&direct).unwrap(), b"signed transfer");
+    assert!(signatures::open_signed(&object, &packet, &sig, &pk, &rsk, &direct).is_err());
     signatures::unwrap_signed(&object, &packet, &sig, &pk, &rsk, &out).unwrap();
     assert_eq!(fs::read(&key).unwrap(), fs::read(&out).unwrap());
     open_file(&object, &p.join("plaintext"), &out, None).unwrap();
@@ -43,6 +47,8 @@ fn signed_transfer_rejects_substitutions() {
         fs::write(path, &bad).unwrap();
         assert!(signatures::verify(&object, &packet, &sig, &pk).is_err());
         assert!(signatures::unwrap_signed(&object, &packet, &sig, &pk, &rsk, &bad_out).is_err());
+        assert!(!bad_out.exists());
+        assert!(signatures::open_signed(&object, &packet, &sig, &pk, &rsk, &bad_out).is_err());
         assert!(!bad_out.exists());
         fs::write(path, &original).unwrap();
     }

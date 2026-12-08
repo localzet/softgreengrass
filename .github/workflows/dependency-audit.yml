@@ -1,0 +1,60 @@
+name: Dependency advisory audit
+on:
+  push:
+    paths:
+      - '**/Cargo.lock'
+      - '.github/workflows/dependency-audit.yml'
+  pull_request:
+    paths:
+      - '**/Cargo.lock'
+      - '.github/workflows/dependency-audit.yml'
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch and verify exact event commit
+        shell: bash
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo "Unexpected commit identifier length"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse --show-object-format)" = "$format"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Install pinned audit tool
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable install cargo-audit --version 0.23.0 --locked
+      - name: Audit every tracked dependency graph
+        shell: bash
+        run: |
+          mkdir -p audit-results
+          status=0
+          for pair in 'core:Cargo.lock' 'fuzz:fuzz/Cargo.lock' 'hqc:research/hybrid-pq-hqc/Cargo.lock'; do
+            name="${pair%%:*}"
+            lock="${pair#*:}"
+            cargo audit --file "$lock" --json > "audit-results/$name.json" || status=1
+            cat "audit-results/$name.json"
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit-results
+          path: audit-results/
+          if-no-files-found: ignore
