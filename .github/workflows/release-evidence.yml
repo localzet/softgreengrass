@@ -2,12 +2,18 @@ name: Research release evidence
 on:
   push:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'src/**'
       - 'verification/benchmark.py'
       - 'verification/timing_summary.py'
       - 'examples/field_timing.rs'
       - '.github/workflows/release-evidence.yml'
   pull_request:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'src/**'
       - 'verification/benchmark.py'
       - 'verification/timing_summary.py'
       - 'examples/field_timing.rs'

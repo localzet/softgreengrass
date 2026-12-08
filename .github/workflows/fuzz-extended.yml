@@ -2,6 +2,9 @@ name: Extended security fuzzing
 on:
   push:
     paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'fuzz/**'
       - '.github/workflows/fuzz-extended.yml'
   workflow_dispatch:
     inputs:
