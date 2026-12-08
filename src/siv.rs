@@ -20,12 +20,7 @@ fn synthetic(r: &[u8; 72], m: &[u8], k: &[u8]) -> Result<Zeroizing<[u8; 64]>, Er
     Ok(s)
 }
 
-fn stream(
-    r: &[u8; 72],
-    s: &[u8; 64],
-    m: &[u8],
-    k: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, Error> {
+fn stream(r: &[u8; 72], s: &[u8; 64], m: &[u8], k: &[u8]) -> Result<Zeroizing<Vec<u8>>, Error> {
     let mut c = Zeroizing::new(m.to_vec());
     let mut x = Zeroizing::new([0u8; 141]);
     x[0] = 0x11;
@@ -46,12 +41,7 @@ fn stream(
     Ok(c)
 }
 
-pub(super) fn seal(
-    r: &[u8; 72],
-    n: &[u8; 12],
-    m: &[u8],
-    k: &[u8],
-) -> Result<Vec<u8>, Error> {
+pub(super) fn seal(r: &[u8; 72], n: &[u8; 12], m: &[u8], k: &[u8]) -> Result<Vec<u8>, Error> {
     let s = synthetic(r, m, k)?;
     let mut inner = stream(r, &s, m, k)?;
     inner.extend_from_slice(&s[..]);
