@@ -358,3 +358,5 @@ pub mod signatures;
 pub mod threshold;
 #[cfg(unix)]
 pub mod version_guard;
+
+pub mod oram;
