@@ -50,3 +50,5 @@ Key sizes are not security bits. Every computational object requires fresh indep
 The internal audit, differential tests, and SMT models cannot replace these gates. A research prerelease must be labeled as such. A version number is not a security certification.
 
 Before public distribution, the relevant rightsholders must adopt the proposed SGG-RL 1.0 (LICENSE), confirm rights to redistribute dependencies and documentation, complete a third-party license/notice review and obtain legal review; CI artifacts are research evaluation only. Candidate version numbering does not waive any gate. See RESEARCH-CANDIDATE.md.
+
+The [assurance dossier](ASSURANCE-DOSSIER.md) records evidence and open review criteria. Its successful generation is not independent audit, legal clearance, provenance issuance or release authorization.
