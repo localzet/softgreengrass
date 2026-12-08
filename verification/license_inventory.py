@@ -7,6 +7,7 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -24,6 +25,9 @@ TARGETS = (
 )
 NOTICE = re.compile(r"^(licen[cs]e|copying|copyright|notice|authors|unlicense|patents)(?:$|[._-])", re.I)
 MAX_NOTICE = 4 * 1024 * 1024
+MAX_FILES = 20000
+MAX_NOTICE_TOTAL = 32 * 1024 * 1024
+LICENSE_NAME = re.compile(r"^(licen[cs]e|copying|unlicense)(?:$|[._-])", re.I)
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -53,6 +57,20 @@ def collect_package(pkg, project, dest):
             for child in path.rglob("*"):
                 if child.is_file():
                     candidates.add(child)
+    # Registry packages can contain separately licensed vendored source
+    # (e.g. libFuzzer). Do not recurse into the local project/build tree.
+    if not local:
+        count = 0
+        for directory, dirs, names in os.walk(root, followlinks=False):
+            dirs[:] = sorted(d for d in dirs if not (Path(directory) / d).is_symlink())
+            for filename in sorted(names):
+                count += 1
+                if count > MAX_FILES:
+                    raise ValueError(f"{name}: notice scan exceeds file count limit")
+                if NOTICE.match(filename):
+                    path = Path(directory) / filename
+                    if path.is_file():
+                        candidates.add(path)
     declared = pkg.get("license_file")
     missing = False
     if declared:
@@ -67,6 +85,8 @@ def collect_package(pkg, project, dest):
         flags.append("missing_license_declaration")
     if missing:
         flags.append("declared_license_file_missing")
+    total = 0
+    license_candidate = False
     for path in sorted(candidates):
         resolved = path.resolve()
         allowed = project if local else root
@@ -79,6 +99,11 @@ def collect_package(pkg, project, dest):
         if len(data) > MAX_NOTICE:
             flags.append("oversized_notice")
             continue
+        total += len(data)
+        if total > MAX_NOTICE_TOTAL:
+            raise ValueError(f"{name}: notice bytes exceed total limit")
+        if LICENSE_NAME.match(path.name) or (declared and path == root / declared) or "licenses" in [x.lower() for x in rel.parts[:-1]]:
+            license_candidate = True
         # Keep raw upstream bytes, and never write upstream paths outside output.
         out = dest / rel
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -86,6 +111,13 @@ def collect_package(pkg, project, dest):
         entries.append({"file": rel.as_posix(), "sha256": digest(data), "bytes": len(data)})
     if not entries:
         flags.append("no_candidate_notice_file")
+    if not license_candidate:
+        flags.append("no_candidate_license_text")
+    expression = pkg.get("license") or ""
+    if " AND " in expression or " WITH " in expression:
+        flags.append("compound_or_exception_expression_review")
+    if "/" in expression:
+        flags.append("legacy_license_expression_review")
     return {
         "name": name, "version": version, "source": source, "project_package": local,
         "license_expression": pkg.get("license"), "declared_license_file": declared,
@@ -154,6 +186,10 @@ def main():
         summary["graphs"][graph] = {"resolved_packages": len(rows),
             "third_party_packages": len(third), "license_expressions": dict(expressions),
             "review_flags": dict(flags), "locked_but_not_resolved": len(absent),
+            "flagged_packages": [{"name": r["name"], "version": r["version"],
+                                  "license_expression": r["license_expression"],
+                                  "flags": r["review_flags"]}
+                                 for r in third if r["review_flags"]],
             "target_view_counts": {k: len(v) for k,v in target_views.items()}}
     write_json(out / "summary.json", summary)
     print(json.dumps(summary, sort_keys=True), flush=True)

@@ -36,7 +36,7 @@ class InventoryTests(unittest.TestCase):
     def test_missing_declaration_and_notice(self):
         self.pkg["license"] = None
         r = self.collect()
-        self.assertEqual(r["review_flags"], ["missing_license_declaration", "no_candidate_notice_file"])
+        self.assertEqual(r["review_flags"], ["missing_license_declaration", "no_candidate_license_text", "no_candidate_notice_file"])
 
     def test_missing_declared_file(self):
         self.pkg["license"] = None
@@ -50,6 +50,22 @@ class InventoryTests(unittest.TestCase):
         r = self.collect()
         self.assertIn("notice_outside_allowed_tree", r["review_flags"])
         self.assertEqual(r["notices"], [])
+
+    def test_nested_vendor_notice(self):
+        nested = self.crate / "vendor" / "library"
+        nested.mkdir(parents=True)
+        (nested / "LICENSE.TXT").write_bytes(b"vendor terms")
+        self.pkg["license"] = "(MIT OR Apache-2.0) AND NCSA"
+        r = self.collect()
+        self.assertIn("compound_or_exception_expression_review", r["review_flags"])
+        self.assertEqual(r["notices"][0]["file"], "vendor/library/LICENSE.TXT")
+        self.assertNotIn("no_candidate_license_text", r["review_flags"])
+
+    def test_authors_is_not_a_license_text(self):
+        (self.crate / "AUTHORS").write_bytes(b"names")
+        r = self.collect()
+        self.assertIn("no_candidate_license_text", r["review_flags"])
+        self.assertNotIn("no_candidate_notice_file", r["review_flags"])
 
     def test_resolved_only(self):
         m = {"resolve": {"nodes": [{"id": "a"}]}, "packages": [{"id": "a"}, {"id": "b"}]}

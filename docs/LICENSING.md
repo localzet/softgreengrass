@@ -85,3 +85,26 @@ Run locally from the root with Rust 1.100.1 and Python >=3.11:
 python3 verification/test_license_inventory.py
 python3 verification/license_inventory.py --out license-evidence
 ```
+
+### Initial evidence review (2026-12-08)
+
+CI 48139539162 collected 102/106/61 resolved packages (core/fuzz/HQC),
+with 101/104/60 third-party package entries and 112 distinct third-party
+name/version/source identities across the graphs. The 547 notice hashes
+in its downloadable ZIP were independently checked against the bytes.
+Initial root-only scan found no candidate notice for hqc-kem 0.1.0-rc.0,
+only AUTHORS for r-efi 7.2.0, and only root MIT/Apache texts for
+libfuzzer-sys 0.4.13, whose expression additionally requires NCSA.
+unicode-ident has a mandatory Unicode-3.0 component. This is not a
+finding that upstream packages violate licenses; the collector's first
+scan was intentionally limited. The follow-up scans nested registry
+source paths for candidate notice filenames, separately flags absence
+of candidate license text even when AUTHORS is present, and flags
+compound, exception and legacy slash expressions for explicit review.
+The revised inventory does not interpret license expressions or assume
+that a filename proves sufficiency. Limits fail closed rather than
+silently truncating results. Review all source/header/embedded notices,
+license alternatives and actual redistribution scope before public release.
+
+First inventory evidence:
+https://github.com/localzet/softgreengrass/actions/runs/48139539162
