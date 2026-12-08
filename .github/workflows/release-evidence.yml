@@ -1,0 +1,78 @@
+name: Research release evidence
+on:
+  push:
+    paths:
+      - 'verification/benchmark.py'
+      - 'verification/timing_summary.py'
+      - 'examples/field_timing.rs'
+      - '.github/workflows/release-evidence.yml'
+  pull_request:
+    paths:
+      - 'verification/benchmark.py'
+      - 'verification/timing_summary.py'
+      - 'examples/field_timing.rs'
+      - '.github/workflows/release-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch and verify exact event commit
+        shell: bash
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo "Unexpected commit identifier length"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse --show-object-format)" = "$format"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Build twice with pinned compiler and locked graph
+        shell: bash
+        run: |
+          set -o pipefail
+          rustup toolchain install 1.100.1 --profile minimal
+          mkdir -p evidence
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          export CARGO_INCREMENTAL=0
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/sgg-repro-target"
+          {
+            git rev-parse HEAD
+            rustc +1.100.1 -vV
+            cargo +1.100.1 -V
+            uname -a
+            lscpu
+            python3 --version
+            printf 'SOURCE_DATE_EPOCH=%s\n' "$SOURCE_DATE_EPOCH"
+            sha256sum Cargo.lock
+          } > evidence/environment.txt
+          cargo +1.100.1 build --locked --release --bin sgg4
+          cp "$CARGO_TARGET_DIR/release/sgg4" "$RUNNER_TEMP/sgg-build-a"
+          rm -rf "$CARGO_TARGET_DIR"
+          cargo +1.100.1 build --locked --release --bin sgg4
+          sha256sum "$RUNNER_TEMP/sgg-build-a" "$CARGO_TARGET_DIR/release/sgg4" | tee evidence/repro-sha256.txt
+          cmp "$RUNNER_TEMP/sgg-build-a" "$CARGO_TARGET_DIR/release/sgg4"
+          cp "$CARGO_TARGET_DIR/release/sgg4" "$RUNNER_TEMP/sgg-benchmark"
+      - name: Benchmark all container profiles
+        run: python3 verification/benchmark.py "$RUNNER_TEMP/sgg-benchmark" evidence/benchmark.json
+      - name: Preliminary timing experiment
+        run: |
+          CARGO_TARGET_DIR="$RUNNER_TEMP/sgg-repro-target" cargo +1.100.1 run --locked --release --example field_timing > evidence/timing.csv
+          python3 verification/timing_summary.py evidence/timing.csv evidence/timing-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-release-evidence
+          path: evidence/
+          if-no-files-found: ignore
