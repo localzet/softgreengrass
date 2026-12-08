@@ -349,6 +349,6 @@ mod siv;
 #[cfg(unix)]
 pub mod container;
 #[cfg(unix)]
-pub mod threshold;
-#[cfg(unix)]
 pub mod hybrid;
+#[cfg(unix)]
+pub mod threshold;

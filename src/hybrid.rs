@@ -8,8 +8,8 @@ use aes_gcm_siv::{
     Aes256GcmSiv,
 };
 use ml_kem::{
-    ml_kem_1024::Ciphertext, Decapsulate, DecapsulationKey1024, Encapsulate,
-    EncapsulationKey1024, KeyExport, TryKeyInit,
+    ml_kem_1024::Ciphertext, Decapsulate, DecapsulationKey1024, Encapsulate, EncapsulationKey1024,
+    KeyExport, TryKeyInit,
 };
 use sha2::{Digest, Sha512};
 use std::{
@@ -53,8 +53,7 @@ fn public_parts(pk: &[u8]) -> io::Result<(EncapsulationKey1024, PublicKey)> {
     if pk.len() != PK_BYTES || &pk[..8] != PK_MAGIC {
         return Err(invalid());
     }
-    let ek =
-        EncapsulationKey1024::new_from_slice(&pk[8..8 + ML_BYTES]).map_err(|_| invalid())?;
+    let ek = EncapsulationKey1024::new_from_slice(&pk[8..8 + ML_BYTES]).map_err(|_| invalid())?;
     let x = PublicKey::from(<[u8; 32]>::try_from(&pk[8 + ML_BYTES..]).map_err(|_| invalid())?);
     Ok((ek, x))
 }
