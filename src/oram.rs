@@ -197,7 +197,8 @@ impl<S: BucketStore> Oram<S> {
         id: usize,
         replacement: Option<&[u8]>,
     ) -> io::Result<Zeroizing<Vec<u8>>> {
-        if self.poisoned || id >= self.blocks || replacement.is_some_and(|b| b.len() != self.bytes) {
+        if self.poisoned || id >= self.blocks || replacement.is_some_and(|b| b.len() != self.bytes)
+        {
             return Err(invalid());
         }
         self.poisoned = true;
