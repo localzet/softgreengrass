@@ -42,6 +42,14 @@ class DossierTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"closure"):
             validate(self.data,CATALOG,TRACKED)
 
+    def test_non_rust_evidence(self):
+        rows = [c for c in self.data["claims"] if not any(p.endswith(".rs") for p in c["paths"])]
+        self.assertTrue(rows)
+        validate(self.data,CATALOG,TRACKED)
+        rows[0]["paths"] = [p for p in rows[0]["paths"] if p.endswith(".md")]
+        with self.assertRaisesRegex(ValueError,"implementation or documentation"):
+            validate(self.data,CATALOG,TRACKED)
+
     def test_bad_evidence_commit(self):
         self.data["historical"][0]["commit"]="main"
         with self.assertRaisesRegex(ValueError,"historical"):

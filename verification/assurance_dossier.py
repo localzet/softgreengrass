@@ -39,7 +39,7 @@ def validate(data, catalog, tracked):
         paths = row["paths"]
         require(bool(paths) and len(paths)==len(set(paths)) and
                 all(safe_path(p) and p in tracked for p in paths), "missing or unsafe evidence path")
-        require(any(p.endswith(".rs") for p in paths) and any(p.endswith(".md") for p in paths),
+        require(any(p.endswith((".rs", ".py", ".toml")) for p in paths) and any(p.endswith(".md") for p in paths),
                 "claim missing implementation or documentation reference")
     require([r["id"] for r in risks] == [f"R-{i:02}" for i in range(1,len(risks)+1)] and bool(risks),
             "invalid risk IDs")
