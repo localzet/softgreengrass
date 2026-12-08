@@ -80,3 +80,43 @@ fn geometry_and_all_cover() {
     assert!(multiverse::verify(&object, &root, "").is_err());
     assert!(multiverse::seal(&[], &[], &object, "", 1, 4096, 1).is_err());
 }
+
+#[test]
+fn cli_maximum_record_size() {
+    use std::process::Command;
+
+    let d = tempfile::tempdir().unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_sgg4"))
+            .current_dir(d.path())
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    fs::write(d.path().join("input"), b"large record").unwrap();
+    let result = run(&[
+        "mv-seal",
+        "object",
+        "--source",
+        "input",
+        "--key",
+        "key",
+        "--slots",
+        "1",
+        "--block",
+        "4194304",
+        "--blocks",
+        "1",
+        "--context",
+        "public",
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    let result = run(&[
+        "mv-open", "object", "out", "--key", "key", "--context", "public",
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(fs::read(d.path().join("out")).unwrap(), b"large record");
+    let result = run(&["mv-inspect", "object"]);
+    assert!(result.status.success(), "{result:?}");
+    assert!(String::from_utf8_lossy(&result.stdout).contains("authenticated=false"));
+}

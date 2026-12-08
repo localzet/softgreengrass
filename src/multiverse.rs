@@ -262,8 +262,10 @@ pub fn seal(
             rng(&mut root)?;
             if root[..64] != root[64..]
                 && inputs.iter().all(|other| {
-                    root.chunks_exact(64)
-                        .all(|a| other.root.chunks_exact(64).all(|b| a != b))
+                    root.as_chunks::<64>()
+                        .0
+                        .iter()
+                        .all(|a| other.root.as_chunks::<64>().0.iter().all(|b| a != b))
                 })
             {
                 break;
