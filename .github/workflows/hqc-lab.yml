@@ -1,0 +1,50 @@
+name: Experimental HQC laboratory
+on:
+  push:
+    paths:
+      - 'research/hybrid-pq-hqc/**'
+      - '.github/workflows/hqc-lab.yml'
+  pull_request:
+    paths:
+      - 'research/hybrid-pq-hqc/**'
+      - '.github/workflows/hqc-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch and verify exact event commit
+        shell: bash
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo "Unexpected commit identifier length"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse --show-object-format)" = "$format"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - run: rustup toolchain install stable --profile minimal
+      - name: Resolve laboratory lockfile (bootstrap only)
+        working-directory: research/hybrid-pq-hqc
+        run: |
+          cargo +stable metadata --format-version 1 > /dev/null
+          echo '--- BEGIN HQC LOCK ---'
+          cat Cargo.lock
+          echo '--- END HQC LOCK ---'
+      - name: Lab test
+        working-directory: research/hybrid-pq-hqc
+        run: |
+          rustup component add clippy rustfmt --toolchain stable
+          cargo +stable fmt --all -- --check
+          cargo +stable clippy --locked --all-targets -- -D warnings
+          cargo +stable test --locked --release --all-targets
