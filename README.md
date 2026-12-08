@@ -86,3 +86,5 @@ See [profile guarantees and release gates](docs/RELEASE-GATES.md) and [internal 
 ## Research candidate preparation
 
 The candidate version is `1.0.0-rc.1` (not a published tag). `sgg4 --version` reports the crate version. See [native builds, large-file stress and packaging](docs/RESEARCH-CANDIDATE.md). CI artifacts only, no stable release or license selection.
+
+[Artifact verification and optional build provenance](docs/ARTIFACT-PROVENANCE.md): validate archive structure, expected commit/target and checksums, then require GitHub signed provenance before executing a distributed candidate. No automatic public release.
