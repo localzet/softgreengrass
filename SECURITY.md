@@ -11,7 +11,7 @@ HYBRID-PQ v1 uses ML-KEM-1024 and classical X25519 for computational key transpo
 
 MULTIVERSE uses the separate SGG3-PQ-1 format with two independent 64-byte root components, publicly testable locators, and random fixed-geometry cover. The article's static PRF-based occupancy/privacy claims are conditional. Only the selected slot is authenticated; no global integrity, deniability under coercion, multi-snapshot protection, or independent audit. Immutable inputs and trusted directories required. Root files remain unencrypted and HYBRID-PQ v1 cannot wrap them.
 
-PQ-SIGNATURES v1 adds optional detached ML-DSA-87 authentication of computational object bytes and HYBRID-PQ packets. The unsigned path remains unauthenticated; require the signed path in applications that need sender authenticity. Sender public keys must be independently authenticated. No freshness, replay prevention, forward secrecy, combined signed-open snapshot guarantee, or FIPS validation. The RustCrypto ML-DSA dependency is unaudited; independent vectors, interoperability and audit are still needed.
+PQ-SIGNATURES v1 adds optional detached ML-DSA-87 authentication of computational object bytes and HYBRID-PQ packets. The unsigned path remains unauthenticated; require the signed path in applications that need sender authenticity. Sender public keys must be independently authenticated. The legacy split unwrap/open path requires immutable input and has no combined snapshot guarantee. The preferred pq-open-signed path checks the signed digest of the bytes actually decrypted before publication. Neither path establishes freshness, replay prevention, forward secrecy or FIPS validation. The RustCrypto ML-DSA dependency is unaudited; independent vectors, interoperability and audit are still needed.
 
 Authenticated threshold recovery adds independently masked polynomial tags and a trusted private one-attempt verifier. Perfect secrecy and substitution bounds require independent uniform entropy, secret verifier, trusted dealer and durable non-rollbackable registry; OS random demo is computational. No VSS, protection against verifier compromise or timing/erasure guarantee. Separate OTP ledger remains mandatory. Legacy recover-absolute still requires trusted shares.
 
@@ -30,3 +30,7 @@ The `pq-open-signed` API closes the split verification/use gap for published pla
 Internal review findings and outstanding release blockers: [INTERNAL-REVIEW.md](docs/INTERNAL-REVIEW.md). Dependency advisory CI does not replace independent code review. FORTRESS owned stream buffers now use Zeroizing; no full erasure or constant-time certification.
 
 [Release gates and profile matrix](docs/RELEASE-GATES.md) distinguish research prerelease from production acceptance. No stable 1.0 claim; external review is not yet available.
+
+Proposed [SGG-RL 1.0](LICENSE) is a source-available research license, not a security guarantee or independent audit. See [licensing notes](docs/LICENSING.md); no release until rights, license adoption and third-party notices are reviewed.
+
+[Security Assurance Dossier](docs/ASSURANCE-DOSSIER.md) links claims to exact source and tests, distinguishes evidence levels, and tracks open risks. Dossier generation does not establish security or close release gates.

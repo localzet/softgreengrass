@@ -1,0 +1,411 @@
+{
+  "schema": 1,
+  "status": "internal review evidence; independent audit not performed",
+  "claims": [
+    {
+      "id": "SAD-01",
+      "assets": [
+        "core-siv",
+        "core-stream"
+      ],
+      "kind": "standard-primitive",
+      "claim": "Standard AEAD record authentication and confidentiality within primitive assumptions and usage limits.",
+      "assumptions": "Fresh independent content key per object, unique record nonces, trusted suite/key binding; GCM-SIV has restricted nonce-misuse resistance, ChaCha20-Poly1305 requires nonce uniqueness.",
+      "paths": [
+        "src/lib.rs",
+        "docs/FORMAT.md",
+        "tests/vectors.rs",
+        "tests/interop.py"
+      ],
+      "limits": "No independent module validation, whole-snapshot freshness or universal quantitative usage bound."
+    },
+    {
+      "id": "SAD-02",
+      "assets": [
+        "fortress-2",
+        "fortress-3"
+      ],
+      "kind": "conditional-argument",
+      "claim": "XOR stream hedge: a remaining independent secure PRF stream can suffice for passive confidentiality; independent secret tag branch can suffice for restricted integrity.",
+      "assumptions": "Independent uniformly generated branch keys, fresh object context, stated PRF/PRP assumptions, classical verification queries; all tags required.",
+      "paths": [
+        "src/lib.rs",
+        "docs/FORMAT.md",
+        "tests/interop.py",
+        "tests/security_mutations.rs"
+      ],
+      "limits": "No full adaptive CCA/Q2 proof, no additive strength, no nonce-reuse guarantee."
+    },
+    {
+      "id": "SAD-03",
+      "assets": [
+        "absolute-255",
+        "absolute-521"
+      ],
+      "kind": "ideal-information-theoretic",
+      "claim": "Conditional on public geometry, an independent uniform one-time pad hides every plaintext record; separately masked polynomial tags preserve passive secrecy and give a classical one-attempt substitution bound d/p.",
+      "assumptions": "Independent uniform pad and field elements per record; canonical field encodings, one-time use, trusted private key storage and independent entropy. OS demo is not information-theoretic.",
+      "paths": [
+        "src/lib.rs",
+        "src/field.rs",
+        "src/container.rs",
+        "docs/FORMAT.md",
+        "docs/FIXED-FIELD.md",
+        "tests/interop.py"
+      ],
+      "limits": "No key commitment; no entropy certification, global pad-reuse detection or machine timing proof. Do not equate ideal substitution bounds with real implementation security."
+    },
+    {
+      "id": "SAD-04",
+      "assets": [
+        "fortress-c"
+      ],
+      "kind": "conditional-argument",
+      "claim": "Different accepted fixed-length key/context tuples for a record imply collisions in both commitment hashes.",
+      "assumptions": "Injective encoding, fixed suite/geometry, mandatory MACs, collision-resistance assumptions.",
+      "paths": [
+        "src/lib.rs",
+        "docs/FORTRESS-C.md",
+        "tests/interop.py"
+      ],
+      "limits": "Public key-dependent verifiers; no full leakage-aware privacy or quantum composition reduction."
+    },
+    {
+      "id": "SAD-05",
+      "assets": [
+        "fortress-siv"
+      ],
+      "kind": "conditional-argument",
+      "claim": "Restricted passive inner-SIV hedge and outer AES-GCM-SIV authentication; repeated identical input leaks equality.",
+      "assumptions": "Independent SIV, stream and outer AEAD keys; stated classical ideal-function assumptions; fresh object keys still required.",
+      "paths": [
+        "src/lib.rs",
+        "docs/FORTRESS-SIV.md",
+        "tests/interop.py"
+      ],
+      "limits": "No complete adaptive misuse-resistance or commitment proof; repeated key/header permits valid record replay."
+    },
+    {
+      "id": "SAD-06",
+      "assets": [
+        "fortress-c-siv"
+      ],
+      "kind": "conditional-argument",
+      "claim": "Restricted record binding by complete-key/context/outer-record commitments plus mandatory inner/outer checks.",
+      "assumptions": "Fixed injective encoding and collision resistance; independent fresh keys, correct context.",
+      "paths": [
+        "src/lib.rs",
+        "docs/FORTRESS-C-SIV.md",
+        "tests/interop.py"
+      ],
+      "limits": "Documented mixed-snapshot splice counterexample under deliberate key/header reuse; no combined privacy/misuse proof."
+    },
+    {
+      "id": "SAD-07",
+      "assets": [
+        "multiverse"
+      ],
+      "kind": "conditional-argument",
+      "claim": "Static selected-slot privacy/occupancy hiding under the article's independent PRF and random-cover assumptions.",
+      "assumptions": "Fresh independent 64-byte roots per branch, salt and randomized cover; fixed public geometry, disclosed roots limited to intended interpretations.",
+      "paths": [
+        "src/multiverse.rs",
+        "docs/MULTIVERSE.md",
+        "tests/security_mutations.rs"
+      ],
+      "limits": "Public locator halves permit independent offline tests; branch disclosure can expose occupancy. No coercion, global integrity, multi-snapshot or password-only claim."
+    },
+    {
+      "id": "SAD-08",
+      "assets": [
+        "hybrid-pq"
+      ],
+      "kind": "conditional-argument",
+      "claim": "Transcript-bound ML-KEM-1024 plus X25519 combiner provides restricted passive hedge under hidden independent branch and PRF assumptions.",
+      "assumptions": "Independently authenticated recipient key; fresh encapsulations, all-zero DH rejection, validated encoding, correct transcript binding.",
+      "paths": [
+        "src/hybrid.rs",
+        "docs/HYBRID-PQ.md",
+        "tests/hybrid.rs"
+      ],
+      "limits": "No sender identity, forward secrecy, full CCA/quantum composition proof or transport for ABSOLUTE keys. X25519 is classical."
+    },
+    {
+      "id": "SAD-09",
+      "assets": [
+        "pq-signatures"
+      ],
+      "kind": "conditional-argument",
+      "claim": "Accepted signed object/packet substitution requires a signature forgery or dual object-hash collisions, subject to trusted signer and correct encoding; direct signed open binds published bytes.",
+      "assumptions": "Trusted sender key; computational suites; verify signature before decapsulation and compare exact decrypted-byte digest before publish.",
+      "paths": [
+        "src/signatures.rs",
+        "src/digest_reader.rs",
+        "docs/PQ-SIGNATURES.md",
+        "tests/signatures.rs",
+        "tests/signature_interop.py"
+      ],
+      "limits": "Legacy split open requires immutable input; no replay/freshness, trusted-key provisioning or hostile-directory guarantee."
+    },
+    {
+      "id": "SAD-10",
+      "assets": [
+        "threshold"
+      ],
+      "kind": "ideal-information-theoretic",
+      "claim": "Shamir interpolation recovers the key from t distinct shares; fewer than t shares reveal no secret body in the ideal independent-uniform coefficient model.",
+      "assumptions": "Trusted dealer, independent per-byte coefficients over GF(256), matching set and indices, 2<=t<=n<=16; protect dealer and recovered full key.",
+      "paths": [
+        "src/threshold.rs",
+        "docs/ABSOLUTE-THRESHOLD.md",
+        "verification/check_models.py"
+      ],
+      "limits": "Unauthenticated malicious shares can alter a pad while ciphertext tags still verify. No VSS, MPC or entropy certification."
+    },
+    {
+      "id": "SAD-11",
+      "assets": [
+        "share-auth"
+      ],
+      "kind": "ideal-information-theoretic",
+      "claim": "Independent masked polynomial tags preserve ideal passive sharing secrecy; one-attempt substitution union bound under the stated model.",
+      "assumptions": "Trusted dealer and secret independent verifier, separate uniform entropy, single durable non-rollbackable ticket ledger, authenticate actual reconstructed share bytes.",
+      "paths": [
+        "src/share_auth.rs",
+        "docs/SHARE-AUTH.md",
+        "tests/share_auth.rs",
+        "verification/check_models.py"
+      ],
+      "limits": "Verifier compromise, malicious dealer, ledger rollback and quantum-superposition verification excluded; no secure erasure."
+    },
+    {
+      "id": "SAD-12",
+      "assets": [
+        "version-guard"
+      ],
+      "kind": "conditional-argument",
+      "claim": "Signed snapshot chain with exact predecessor and serialized trusted head accepts at most one next revision per local head; guarded open binds exact decrypted bytes.",
+      "assumptions": "Pinned signer and series, trusted non-rollbackable state, cooperating file locking, fresh object keys and identifiers.",
+      "paths": [
+        "src/version_guard.rs",
+        "docs/VERSION-GUARD.md",
+        "tests/version_guard.rs",
+        "verification/check_models.py"
+      ],
+      "limits": "No withholding detection, cloned/rolled-back-state protection, distributed fork detection or crash-injection validation."
+    },
+    {
+      "id": "SAD-13",
+      "assets": [
+        "oram"
+      ],
+      "kind": "conditional-argument",
+      "claim": "Bounded volatile Path ORAM prototype uses fixed bucket sizes and access counts on successful accesses; conditional passive path-trace hiding.",
+      "assumptions": "Trusted volatile client state, independent remapping, AEAD assumptions; poison client on failure.",
+      "paths": [
+        "src/oram.rs",
+        "docs/PATH-ORAM.md",
+        "fuzz/fuzz_targets/oram.rs"
+      ],
+      "limits": "Timing, failures, geometry and count visible; no active privacy, persistence, recursive map, quantitative stash guarantee or recovery."
+    },
+    {
+      "id": "SAD-14",
+      "assets": [],
+      "kind": "model-checked",
+      "claim": "Translated SMT arithmetic and state invariants; exhaustive GF(256) interpolation moments for all 65,519 permitted index subsets.",
+      "assumptions": "Trusted mathematical translation, solver, bounded assumptions; exact local ledger/state abstraction.",
+      "paths": [
+        "verification/check_models.py",
+        "docs/FORMAL-MODELS.md",
+        "src/field.rs",
+        "src/threshold.rs",
+        "tests/geometry_limits.rs"
+      ],
+      "limits": "Not Rust refinement, whole-program correctness, compiler verification, actual crash durability or cryptographic game proof."
+    },
+    {
+      "id": "SAD-15",
+      "assets": [],
+      "kind": "tested",
+      "claim": "Selected file APIs reject late corruption and publish only after validation on tested trusted POSIX paths.",
+      "assumptions": "Private trusted directories, immutable input, fresh keys; no-clobber staged output, file and directory sync semantics.",
+      "paths": [
+        "src/container.rs",
+        "src/signatures.rs",
+        "src/version_guard.rs",
+        "verification/large_files.py",
+        "tests/security_mutations.rs",
+        "SECURITY.md"
+      ],
+      "limits": "Process death can leave staged plaintext; sync failure after publication may be indeterminate; no hostile directory or secure deletion guarantee."
+    },
+    {
+      "id": "SAD-16",
+      "assets": [],
+      "kind": "tested",
+      "claim": "Differential and statistical evidence for fixed-width arithmetic and best-effort zeroization.",
+      "assumptions": "Test oracles, fixed source loops, public disposable timing fixtures; specific compiler/runner.",
+      "paths": [
+        "src/field.rs",
+        "docs/FIXED-FIELD.md",
+        "examples/field_timing.rs",
+        "verification/timing_summary.py"
+      ],
+      "limits": "No machine-level constant-time or erasure certification; timing threshold non-crossing is not proof."
+    },
+    {
+      "id": "SAD-17",
+      "assets": [],
+      "kind": "experimental-only",
+      "claim": "Isolated HQC research crate is not part of the shipped CLI or stable transport.",
+      "assumptions": "Pinned prerelease dependency, separate graph, explicit isolation.",
+      "paths": [
+        "research/hybrid-pq-hqc/Cargo.toml",
+        "docs/CBOM.md",
+        "docs/INTERNAL-REVIEW.md"
+      ],
+      "limits": "No final standard compatibility, production transport, KAT completeness or full proof."
+    },
+    {
+      "id": "SAD-18",
+      "assets": [],
+      "kind": "tested",
+      "claim": "Candidate archive has structural checks, license/notice inventory, SBOM, CBOM and source/binary hash bindings.",
+      "assumptions": "Trusted exact source checkout and actual CI evidence; independent origin authentication requires signed provenance.",
+      "paths": [
+        "verification/verify_candidate.py",
+        "verification/test_candidate.py",
+        "verification/notice_bundle.py",
+        "verification/sbom.py",
+        "verification/cbom.py",
+        "docs/ARTIFACT-PROVENANCE.md"
+      ],
+      "limits": "Checksums alone are not authentication; no attestation issued, no legal clearance, no actual linker inventory."
+    },
+    {
+      "id": "SAD-19",
+      "assets": [],
+      "kind": "model-checked",
+      "claim": "Exact rational and integer accounting for restricted ideal substitution, switching, collision and tag-guessing terms and permitted encryption geometry.",
+      "assumptions": "The explicit classical ideal games in SECURITY-BOUNDS.md, independent uniform secrets and fresh contexts; no actual entropy quality or real primitive advantage inferred.",
+      "paths": [
+        "verification/security_bounds.py",
+        "verification/test_security_bounds.py",
+        "docs/SECURITY-BOUNDS.md",
+        "src/lib.rs",
+        "src/share_auth.rs"
+      ],
+      "limits": "Arithmetic checks are not complete reductions, real AEAD bounds, recommended usage limits, or quantum security levels. Real primitive and multi-user terms remain open."
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "area": "cryptographic-composition",
+      "issue": "FORTRESS, commitments, SIV and hybrid full adaptive/quantum reductions and concrete usage limits.",
+      "exit": "Independent proof review; resolve or narrow unsupported claims.",
+      "status": "open"
+    },
+    {
+      "id": "R-02",
+      "area": "entropy-and-state",
+      "issue": "OTP, share tickets and version heads depend on non-rollbackable state and independent entropy.",
+      "exit": "Review entropy allocation, crash/rollback and clone resistance; external freshness anchor or explicit scope.",
+      "status": "open"
+    },
+    {
+      "id": "R-03",
+      "area": "side-channel",
+      "issue": "Source-level loops and zeroization do not certify machine-level leakage or erasure.",
+      "exit": "Assembly review and repeated controlled timing campaigns for supported architectures.",
+      "status": "open"
+    },
+    {
+      "id": "R-04",
+      "area": "file-publication",
+      "issue": "Private staging, indeterminate sync errors, trusted paths and multi-file publication remain limited.",
+      "exit": "Crash injection, hostile-environment scope, memory/storage lifecycle review.",
+      "status": "open"
+    },
+    {
+      "id": "R-05",
+      "area": "external-audit",
+      "issue": "No independent cryptographic or implementation audit.",
+      "exit": "External reviewers, reproducible evidence, findings tracked and resolved.",
+      "status": "open"
+    },
+    {
+      "id": "R-06",
+      "area": "dependency-assurance",
+      "issue": "RustSec is not source audit; dependency, native and compiler code may have unknown defects.",
+      "exit": "Current exact-lock scan, independent KATs, longer fuzzing and dependency review.",
+      "status": "open"
+    },
+    {
+      "id": "R-07",
+      "area": "experimental-modules",
+      "issue": "HQC, ORAM and MULTIVERSE stronger claims are outside proven scope.",
+      "exit": "Keep isolated or explicitly experimental; no stronger production guarantee.",
+      "status": "open"
+    },
+    {
+      "id": "R-08",
+      "area": "provenance",
+      "issue": "No signed candidate provenance has been issued.",
+      "exit": "Main-only authorized dispatch; verify exact source/workflow/target artifact.",
+      "status": "open"
+    },
+    {
+      "id": "R-09",
+      "area": "licensing",
+      "issue": "Proposed SGG-RL adoption and third-party redistribution review are unresolved.",
+      "exit": "Rightsholders and legal reviewer approve exact license and notice bundle.",
+      "status": "open"
+    },
+    {
+      "id": "R-10",
+      "area": "release",
+      "issue": "No stable release or public research release authorized.",
+      "exit": "Apply all gates independently; do not infer authorization from a passing CI.",
+      "status": "open"
+    }
+  ],
+  "historical": [
+    {
+      "run": 48143064020,
+      "commit": "6884ce628e61618cc14e209d0d751ffb7cc392f0bac04da0e15c0c9aaf4f406c",
+      "scope": "three native platforms; 96 archive tests; 10 large-file configurations; strict SBOM and CBOM schemas"
+    },
+    {
+      "run": 48143064070,
+      "commit": "6884ce628e61618cc14e209d0d751ffb7cc392f0bac04da0e15c0c9aaf4f406c",
+      "scope": "Rust verification at CBOM head"
+    },
+    {
+      "run": 48143064072,
+      "commit": "6884ce628e61618cc14e209d0d751ffb7cc392f0bac04da0e15c0c9aaf4f406c",
+      "scope": "formal model checks at CBOM head"
+    },
+    {
+      "run": 48131707235,
+      "commit": "ee566f53a3d89fedcff6af6b66423c560c809c1d61aa6531d4bbb1e47daee0a0",
+      "scope": "historical extended 50,000 ASan iterations"
+    },
+    {
+      "run": 48131707238,
+      "commit": "ee566f53a3d89fedcff6af6b66423c560c809c1d61aa6531d4bbb1e47daee0a0",
+      "scope": "historical two clean builds, 87 benchmark containers, 8000 timing samples"
+    },
+    {
+      "run": 48130832776,
+      "commit": "53bb0a451811ec33ebe62cf6082eff07e895f0a25c4e4fdc67d7dec60dfcfe28",
+      "scope": "historical RustSec scans; zero matching advisories at scan time"
+    },
+    {
+      "run": 48140080078,
+      "commit": "57fef7cd8ee8e39bd58f65721c0ebe7e690623a85a8b9d7128f5b8385a2db062",
+      "scope": "historical third-party license inventory, not clearance"
+    }
+  ]
+}

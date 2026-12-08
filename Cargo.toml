@@ -3,6 +3,7 @@ name = "softgreengrass"
 version = "1.0.0-rc.1"
 edition = "2021"
 publish = false
+license-file = "LICENSE"
 description = "Experimental SOFTGREENGRASS research implementation; not independently audited"
 
 [dependencies]

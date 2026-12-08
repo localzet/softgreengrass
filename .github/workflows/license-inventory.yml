@@ -1,0 +1,56 @@
+name: Third-party license inventory
+on:
+  push:
+    paths:
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - 'LICENSE'
+      - 'verification/license_inventory.py'
+      - 'verification/test_license_inventory.py'
+      - '.github/workflows/license-inventory.yml'
+  pull_request:
+    paths:
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - 'LICENSE'
+      - 'verification/license_inventory.py'
+      - 'verification/test_license_inventory.py'
+      - '.github/workflows/license-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch and verify exact event commit
+        shell: bash
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo "Unexpected commit identifier length"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse --show-object-format)" = "$format"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Collect exact locked graph notices
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          python3 verification/test_license_inventory.py
+          python3 verification/license_inventory.py --out license-evidence
+          git diff --exit-code -- Cargo.lock fuzz/Cargo.lock research/hybrid-pq-hqc/Cargo.lock
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: third-party-license-evidence
+          path: license-evidence/
+          if-no-files-found: ignore

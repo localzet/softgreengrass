@@ -4,8 +4,16 @@ on:
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'LICENSE'
       - 'src/**'
       - 'verification/package_candidate.py'
+      - 'verification/license_inventory.py'
+      - 'verification/notice_bundle.py'
+      - 'verification/sbom.py'
+      - 'verification/cbom.py'
+      - 'verification/crypto_catalog.json'
+      - 'verification/validate_sbom_schema.py'
+      - 'verification/sbom-requirements.txt'
       - 'verification/verify_candidate.py'
       - 'verification/test_candidate.py'
       - 'verification/large_files.py'
@@ -17,8 +25,16 @@ on:
     paths:
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'LICENSE'
       - 'src/**'
       - 'verification/package_candidate.py'
+      - 'verification/license_inventory.py'
+      - 'verification/notice_bundle.py'
+      - 'verification/sbom.py'
+      - 'verification/cbom.py'
+      - 'verification/crypto_catalog.json'
+      - 'verification/validate_sbom_schema.py'
+      - 'verification/sbom-requirements.txt'
       - 'verification/verify_candidate.py'
       - 'verification/test_candidate.py'
       - 'verification/large_files.py'
@@ -94,6 +110,9 @@ jobs:
         run: |
           python3 verification/verify_candidate.py packages/*.tar.gz --commit "$GITHUB_SHA" --target "$TARGET" --source-tree .
           python3 verification/test_candidate.py
+          python3 -m venv "$RUNNER_TEMP/sgg-sbom-schema"
+          "$RUNNER_TEMP/sgg-sbom-schema/bin/pip" install -r verification/sbom-requirements.txt
+          "$RUNNER_TEMP/sgg-sbom-schema/bin/python" verification/validate_sbom_schema.py packages/*.tar.gz
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: research-candidate-${{ matrix.target }}

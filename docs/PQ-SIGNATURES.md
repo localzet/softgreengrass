@@ -14,7 +14,7 @@ Let O be the exact SGG4 object bytes, Q the exact HYBRID-PQ v1 packet bytes. Req
 
 ASCII SGG4/SIGNED-TRANSFER/v1 followed by NUL || P || u64(len(O)) || SHA-512(O) || SHA3-512(O) || u64(len(Q)) || Q.
 
-The signature binds the whole container (including padding and all ciphertext records), recipient routing/encapsulation and encrypted key body, sender public key and domain. Object hashes are computed in one streaming pass; Q is read once into a bounded buffer. Signature verification precedes decapsulation in unwrap_signed, which uses the exact verified Q bytes. Key publication is no-clobber and occurs only after both checks succeed. The caller must ensure the object remains immutable through subsequent open, since the current API does not provide a single verified-open operation across the two steps.
+The signature binds the whole container (including padding and all ciphertext records), recipient routing/encapsulation and encrypted key body, sender public key and domain. Object hashes are computed in one streaming pass; Q is read once into a bounded buffer. Signature verification precedes decapsulation in unwrap_signed, which uses the exact verified Q bytes. Key publication is no-clobber and occurs only after both checks succeed. For the legacy unwrap_signed followed by ordinary open, the caller must ensure the object remains immutable through subsequent open. Prefer the separate direct open_signed operation described below, which verifies the actual decrypted snapshot before publication.
 
 ## Conditional security
 

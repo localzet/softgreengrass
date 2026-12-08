@@ -3,6 +3,7 @@ name = "sgg-hqc-lab"
 version = "0.0.0"
 edition = "2021"
 publish = false
+license-file = "../../LICENSE"
 
 [dependencies]
 hqc-kem = "=0.1.0-rc.0"
