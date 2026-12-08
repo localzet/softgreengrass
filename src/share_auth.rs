@@ -54,8 +54,8 @@ fn ticket_prefix(set: &ShareSet, id: &[u8; 32], demo: bool) -> [u8; PREFIX] {
 }
 
 fn init_poly(key: &[u8], prefix: &[u8], set: &ShareSet, x: u8) -> io::Result<Polynomial> {
-    let mut poly = Polynomial::new(Kind::F521, &key[..FIELD], &key[FIELD..])
-        .map_err(|_| invalid())?;
+    let mut poly =
+        Polynomial::new(Kind::F521, &key[..FIELD], &key[FIELD..]).map_err(|_| invalid())?;
     poly.update(prefix);
     poly.update(&set.encode(x));
     Ok(poly)

@@ -91,11 +91,7 @@ impl<const N: usize> Elem<N> {
         let mut carry = 0u128;
         for i in 0..N {
             let hi = (x[N - 1 + i] >> Self::SHIFT) | (x[N + i] << (64 - Self::SHIFT));
-            let lo = if i == N - 1 {
-                x[i] & Self::MASK
-            } else {
-                x[i]
-            };
+            let lo = if i == N - 1 { x[i] & Self::MASK } else { x[i] };
             let v = u128::from(lo) + u128::from(hi) * u128::from(Self::C) + carry;
             out[i] = v as u64;
             carry = v >> 64;
@@ -138,9 +134,7 @@ impl<const N: usize> Elem<N> {
             let mut carry = 0u128;
             for j in 0..N {
                 // Maximum is (2^64-1)^2 + 2*(2^64-1) = 2^128-1.
-                let v = u128::from(self.0[i]) * u128::from(rhs.0[j])
-                    + u128::from(x[i + j])
-                    + carry;
+                let v = u128::from(self.0[i]) * u128::from(rhs.0[j]) + u128::from(x[i + j]) + carry;
                 x[i + j] = v as u64;
                 carry = v >> 64;
             }
@@ -262,8 +256,10 @@ mod tests {
             }
         }
         for _ in 0..2048 {
-            let a = BigUint::from_bytes_be(&(0..t).map(|_| next(&mut rng)).collect::<Vec<_>>()) % &p;
-            let b = BigUint::from_bytes_be(&(0..t).map(|_| next(&mut rng)).collect::<Vec<_>>()) % &p;
+            let a =
+                BigUint::from_bytes_be(&(0..t).map(|_| next(&mut rng)).collect::<Vec<_>>()) % &p;
+            let b =
+                BigUint::from_bytes_be(&(0..t).map(|_| next(&mut rng)).collect::<Vec<_>>()) % &p;
             arithmetic(&a, &b);
         }
         assert!(!kind.is_canonical(&encode(&p, t)));
