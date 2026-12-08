@@ -196,7 +196,9 @@ mod cli {
                 trusted_shares,
             } => {
                 if !trusted_shares {
-                    return Err(io::Error::other("Recovery requires trusted, authenticated shares"));
+                    return Err(io::Error::other(
+                        "Recovery requires trusted, authenticated shares",
+                    ));
                 }
                 let set = threshold::recover_trusted(&shares, &key)?;
                 if set.demo() {
