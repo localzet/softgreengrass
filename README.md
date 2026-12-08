@@ -82,3 +82,7 @@ Use `pq-open-signed` for authenticated direct decryption without exporting a con
 See [profile guarantees and release gates](docs/RELEASE-GATES.md) and [internal security review](docs/INTERNAL-REVIEW.md). No production 1.0 or audit claim.
 
 [Research release evidence](docs/RELEASE-EVIDENCE.md): same-environment clean build comparison, end-to-end benchmarks, preliminary timing experiment and extended ASan fuzzing. No production release claim.
+
+## Research candidate preparation
+
+The candidate version is `1.0.0-rc.1` (not a published tag). `sgg4 --version` reports the crate version. See [native builds, large-file stress and packaging](docs/RESEARCH-CANDIDATE.md). CI artifacts only, no stable release or license selection.

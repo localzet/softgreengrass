@@ -48,7 +48,11 @@ mod cli {
         }
     }
     #[derive(Parser)]
-    #[command(name = "sgg4", about = "SGG4 experimental research core; not audited")]
+    #[command(
+        name = "sgg4",
+        version,
+        about = "SGG4 experimental research core; not audited"
+    )]
     struct Args {
         #[command(subcommand)]
         command: Command,

@@ -1,0 +1,90 @@
+name: Research candidate packaging
+on:
+  push:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'src/**'
+      - 'verification/package_candidate.py'
+      - 'verification/large_files.py'
+      - 'docs/**'
+      - 'README.md'
+      - 'SECURITY.md'
+      - '.github/workflows/research-candidate.yml'
+  pull_request:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'src/**'
+      - 'verification/package_candidate.py'
+      - 'verification/large_files.py'
+      - 'docs/**'
+      - 'README.md'
+      - 'SECURITY.md'
+      - '.github/workflows/research-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: macos-15
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Fetch and verify exact event commit
+        shell: bash
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo "Unexpected commit identifier length"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 | tr -d '\r\n')"
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse --show-object-format)" = "$format"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Native locked build and complete Rust regression
+        shell: bash
+        env:
+          EXPECTED_TARGET: ${{ matrix.target }}
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          test "$(rustc +1.100.1 -vV | sed -n 's/^host: //p')" = "$EXPECTED_TARGET"
+          cargo +1.100.1 test --locked --release --all-targets
+          cargo +1.100.1 build --locked --release --bin sgg4
+          target/release/sgg4 --version
+      - name: Large file stress on Linux x86-64
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: python3 verification/large_files.py target/release/sgg4 large-files.json
+      - name: Package verified native binary
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python3 verification/package_candidate.py target/release/sgg4 "$TARGET" packages "$(git show -s --format=%ct HEAD)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-candidate-${{ matrix.target }}
+          path: packages/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.target == 'x86_64-unknown-linux-gnu'
+        with:
+          name: large-file-stress
+          path: large-files.json
+          if-no-files-found: ignore
