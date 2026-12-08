@@ -42,6 +42,7 @@ pub enum Suite {
     Absolute255 = 6,
     FortressC = 7,
     FortressSiv = 8,
+    FortressCSiv = 9,
 }
 impl TryFrom<u16> for Suite {
     type Error = Error;
@@ -55,6 +56,7 @@ impl TryFrom<u16> for Suite {
             6 => Self::Absolute255,
             7 => Self::FortressC,
             8 => Self::FortressSiv,
+            9 => Self::FortressCSiv,
             _ => return Err(Error::Format),
         })
     }
@@ -67,6 +69,7 @@ impl Suite {
             Self::Fortress3 => 144,
             Self::FortressC => 272,
             Self::FortressSiv => 80,
+            Self::FortressCSiv => 208,
             Self::Absolute521 => 66,
             Self::Absolute255 => 32,
         }
@@ -76,7 +79,7 @@ impl Suite {
             Self::CoreSiv | Self::CoreStream => Some(32),
             Self::Fortress2 => Some(256),
             Self::Fortress3 | Self::FortressC => Some(320),
-            Self::FortressSiv => Some(288),
+            Self::FortressSiv | Self::FortressCSiv => Some(288),
             _ => None,
         }
     }
@@ -278,6 +281,7 @@ pub fn seal_record(h: &Header, j: u64, m: &[u8], k: &[u8]) -> Result<Vec<u8>, Er
     let payload = Payload { msg: m, aad: &r };
     match h.suite {
         Suite::FortressSiv => siv::seal(&r, &n, m, k),
+        Suite::FortressCSiv => siv::seal_committing(&r, &n, m, k),
         Suite::CoreSiv => Aes256GcmSiv::new_from_slice(k)
             .map_err(|_| Error::Format)?
             .encrypt((&n).into(), payload)
@@ -309,6 +313,7 @@ pub fn open_record(h: &Header, j: u64, rec: &[u8], k: &[u8]) -> Result<Zeroizing
     let payload = Payload { msg: rec, aad: &r };
     let plain = match h.suite {
         Suite::FortressSiv => return siv::open(&r, &n, rec, k),
+        Suite::FortressCSiv => return siv::open_committing(&r, &n, rec, k),
         Suite::CoreSiv => Aes256GcmSiv::new_from_slice(k)
             .map_err(|_| Error::Format)?
             .decrypt((&n).into(), payload)

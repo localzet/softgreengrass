@@ -16,9 +16,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCMSIV, ChaCha20Poly1
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.cmac import CMAC
 
-PROFILES = {1:"core-siv",2:"fortress-2",3:"absolute-521",4:"fortress-3",5:"core-stream",6:"absolute-255",7:"fortress-c",8:"fortress-siv"}
-TAG = {1:16,2:128,3:66,4:144,5:16,6:32,7:272,8:80}
-KEY = {1:32,2:256,4:320,5:32,7:320,8:288}
+PROFILES = {1:"core-siv",2:"fortress-2",3:"absolute-521",4:"fortress-3",5:"core-stream",6:"absolute-255",7:"fortress-c",8:"fortress-siv",9:"fortress-c-siv"}
+TAG = {1:16,2:128,3:66,4:144,5:16,6:32,7:272,8:80,9:208}
+KEY = {1:32,2:256,4:320,5:32,7:320,8:288,9:288}
 FIELDS = {3:(2**521-1,64,66),6:(2**255-19,31,32)}
 def be(n,w): return n.to_bytes(w,"big")
 def xor(a,b):
@@ -69,11 +69,15 @@ def siv_stream(r,s,m,k):
     x=b"".join(kmac(k[128:192],b"\x11"+r+s+be(i,4),4096) for i in range(b//4096))
     y=b"".join(hm(k[192:256],b"\x12"+r+s+be(i,4)) for i in range(b//64))
     return xor(xor(m,x),y)
+def siv_commitment(r,outer,k):
+    x=b"SGG4/FORTRESS-C-SIV/commit/v1\0"+r+outer+k
+    return hashlib.sha512(x).digest()+hashlib.sha3_512(x).digest()
 def record(s,h,j,m,k):
     r=h+be(j,8); nonce=bytes(4)+be(j,8)
-    if s==8:
+    if s in (8,9):
         v=synthetic(r,m,k)
-        return AESGCMSIV(k[256:288]).encrypt(nonce,siv_stream(r,v,m,k)+v,r)
+        outer=AESGCMSIV(k[256:288]).encrypt(nonce,siv_stream(r,v,m,k)+v,r)
+        return outer+siv_commitment(r,outer,k) if s==9 else outer
     if s in (1,5):
         return (AESGCMSIV if s==1 else ChaCha20Poly1305)(k).encrypt(nonce,m,r)
     if s in (2,4,7):
@@ -81,8 +85,12 @@ def record(s,h,j,m,k):
     c=xor(m,k[:len(m)]); return c+absolute_tag(s,k,r,c)
 def decrypt(s,h,j,rec,k):
     r=h+be(j,8); nonce=bytes(4)+be(j,8); c,t=rec[:-TAG[s]],rec[-TAG[s]:]
-    if s==8:
-        inner=AESGCMSIV(k[256:288]).decrypt(nonce,rec,r)
+    if s in (8,9):
+        outer=rec
+        if s==9:
+            outer,binding=rec[:-128],rec[-128:]
+            if not hmac.compare_digest(siv_commitment(r,outer,k),binding): raise ValueError("commitment")
+        inner=AESGCMSIV(k[256:288]).decrypt(nonce,outer,r)
         c,v=inner[:-64],inner[-64:]
         m=siv_stream(r,v,c,k)
         if not hmac.compare_digest(synthetic(r,m,k),v): raise ValueError("inner authentication")
@@ -197,7 +205,7 @@ def main():
                         modified=bytearray(obj); modified[64+b+offset]^=1
                         (root/"commit-bad.sgg").write_bytes(modified)
                         run(binary,root,"verify","commit-bad.sgg","--key","python.key",ok=False)
-                if s==8:
+                if s in (8,9):
                     for offset in (0,64,128,192,256):
                         modified=bytearray(env); modified[72+offset]^=1
                         name=f"siv-component-{offset}.key"
@@ -206,8 +214,12 @@ def main():
                     # Valid outer AEAD, invalid inner authentication.
                     r=h+be(n,8); nonce=bytes(4)+be(n,8)
                     outer=AESGCMSIV(ks[n][256:288])
-                    inner=bytearray(outer.decrypt(nonce,obj[-z:],r)); inner[0]^=1
-                    (root/"bad-inner.sgg").write_bytes(obj[:-z]+outer.encrypt(nonce,inner,r))
+                    original_outer=obj[-z:-128] if s==9 else obj[-z:]
+                    inner=bytearray(outer.decrypt(nonce,original_outer,r)); inner[0]^=1
+                    forged=outer.encrypt(nonce,inner,r)
+                    if s==9:
+                        forged+=siv_commitment(r,forged,ks[n])
+                    (root/"bad-inner.sgg").write_bytes(obj[:-z]+forged)
                     run(binary,root,"open","bad-inner.sgg","bad-inner-out","--key","python.key",ok=False)
                     assert not (root/"bad-inner-out").exists()
                     # Reuse the same context and key ONLY in disposable lab fixtures.
@@ -215,6 +227,25 @@ def main():
                     a=record(s,h,n,m1,ks[n]); d=record(s,h,n,m2,ks[n])
                     assert a==record(s,h,n,m1,ks[n])
                     assert a!=d and xor(a[:b],d[:b])!=xor(m1,m2)
+                if s==9:
+                    # Independent commitment corruption, and corruption of the
+                    # outer ciphertext with a recomputed valid commitment.
+                    for offset in (b+80,b+144,b+207):
+                        changed=bytearray(obj); changed[64+offset]^=1
+                        (root/"bad-binding.sgg").write_bytes(changed)
+                        run(binary,root,"verify","bad-binding.sgg","--key","python.key",ok=False)
+                    r=h+be(n,8)
+                    forged=bytearray(obj[-z:-128]); forged[0]^=1
+                    (root/"bad-outer.sgg").write_bytes(obj[:-z]+forged+siv_commitment(r,forged,ks[n]))
+                    run(binary,root,"open","bad-outer.sgg","bad-outer-out","--key","python.key",ok=False)
+                    assert not (root/"bad-outer-out").exists()
+                    # A record from a different valid revision with the same
+                    # key and header still passes. Preserve this negative property.
+                    alternate=python_seal(env,bytes(len(msg)))
+                    mixed=obj[:-z]+alternate[-z:]
+                    (root/"mixed.sgg").write_bytes(mixed)
+                    run(binary,root,"open","mixed.sgg","mixed-out","--key","python.key")
+                    assert (root/"mixed-out").read_bytes()==msg[:b]+bytes(len(msg)-b)
                 count+=1
                 print(f"{profile} {b}: bidirectional interop OK",flush=True)
     print(f"{count} bidirectional cases passed")

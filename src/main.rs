@@ -23,6 +23,8 @@ mod cli {
         FortressC,
         #[value(name = "fortress-siv")]
         FortressSiv,
+        #[value(name = "fortress-c-siv")]
+        FortressCSiv,
         #[value(name = "absolute-255")]
         Absolute255,
         #[value(name = "absolute-521")]
@@ -37,6 +39,7 @@ mod cli {
                 Profile::Fortress3 => Self::Fortress3,
                 Profile::FortressC => Self::FortressC,
                 Profile::FortressSiv => Self::FortressSiv,
+                Profile::FortressCSiv => Self::FortressCSiv,
                 Profile::Absolute255 => Self::Absolute255,
                 Profile::Absolute521 => Self::Absolute521,
             }

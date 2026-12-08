@@ -26,8 +26,9 @@ The suite, geometry and identifier are public. The identifier must be fresh when
 | 6 | ABSOLUTE-255 | per-record | 32 |
 | 7 | FORTRESS-C (experimental extension) | 320 | 272 |
 | 8 | FORTRESS-SIV (experimental extension) | 288 | 80 |
+| 9 | FORTRESS-C-SIV (experimental extension) | 288 | 208 |
 
-The object is exactly H || R_0 || ... || R_N. For suites 1–7 each record is B ciphertext bytes followed by its fixed-size tag. Suite 8 instead uses B+64 outer ciphertext bytes followed by a 16-byte outer tag; the 80-byte table entry is total record overhead, not a single 640-bit MAC. Total bytes = 64 + (N+1)*(B+tag_bytes). Plaintext capacity = B*N. Metadata record zero is u64(payload_length) followed by B-8 zero bytes. Data records 1 through N contain the payload followed by zero padding. Authenticate all records, check canonical padding and bounds, and reject trailing bytes before publishing the output.
+The object is exactly H || R_0 || ... || R_N. For suites 1–7 each record is B ciphertext bytes followed by its fixed-size tag. Suite 8 instead uses B+64 outer ciphertext bytes followed by a 16-byte outer tag; the 80-byte table entry is total record overhead, not a single 640-bit MAC. Suite 9 adds 128 commitment bytes to the suite 8 construction with its own header; its 208-byte entry is also total overhead. Total bytes = 64 + (N+1)*(B+tag_bytes). Plaintext capacity = B*N. Metadata record zero is u64(payload_length) followed by B-8 zero bytes. Data records 1 through N contain the payload followed by zero padding. Authenticate all records, check canonical padding and bounds, and reject trailing bytes before publishing the output.
 
 ## Record domains
 
@@ -52,6 +53,10 @@ Suite 7 uses the FORTRESS-3 stream and base MAC algorithms with its own header a
 
 See [FORTRESS-SIV.md](FORTRESS-SIV.md) for the exact synthetic-IV, inner stream and outer AEAD encoding. The 288-byte key body is independent of the legacy FORTRESS key layout. The outer AEAD must authenticate before the inner plaintext is reconstructed; its synthetic IV must then verify before any plaintext is returned. Existing suite encodings and vectors are unchanged.
 
+## FORTRESS-C-SIV (suite 9)
+
+See [FORTRESS-C-SIV.md](FORTRESS-C-SIV.md). Use the suite 8 algorithms with the suite 9 header, then append SHA-512 and SHA3-512 commitments to the full outer record, header/index and all 288 key bytes. Verify the complete commitment before outer AEAD decryption and inner SIV validation. No existing suite is changed.
+
 ## ABSOLUTE
 
 For each record independently sample a uniform B-byte pad and two independent uniform elements a,z of the prime field. Encrypt by XOR with the pad. For ABSOLUTE-521, p=2^521-1, chunk width w=64, canonical field encoding length t=66. For ABSOLUTE-255, p=2^255-19, w=31, t=32. Split D_j || ciphertext into w-byte chunks, right-zero-padding the last chunk. Interpret chunks as nonnegative big-endian integers x_i. Starting at v=0, iterate v=(v+x_i)*a mod p. Tag is the t-byte encoding of (v+z) mod p. Reject field values >=p; zero is a valid sampled field element.
@@ -62,7 +67,7 @@ Every pad and field pair must be used for encryption once only. Genuine perfect 
 
 ASCII SGG4KEY1 || H || key material. The header must exactly match the object's header. For computational suites the body is exactly the static key bytes in the table. For ABSOLUTE the body is (pad_j || a_j || z_j) for j=0..N, a_j and z_j encoded in t bytes. Total key size is 72+key_bytes or 72+(N+1)*(B+2t). Reject extra bytes. The envelope is secret, not encrypted by the format.
 
-The trusted single local OTP ledger persists a marker named by the hex object identifier before encryption; it cannot protect against copying raw entropy, regenerating envelopes from the same raw entropy, rollback, or another independent ledger. Do not reuse entropy files. No whole-system deniability, rollback resistance, KEM, constant-time arithmetic or secure erasure is specified here. Suite 7 has a separate conditional record commitment claim; the original six suites have no such claim.
+The trusted single local OTP ledger persists a marker named by the hex object identifier before encryption; it cannot protect against copying raw entropy, regenerating envelopes from the same raw entropy, rollback, or another independent ledger. Do not reuse entropy files. No whole-system deniability, rollback resistance, KEM, constant-time arithmetic or secure erasure is specified here. Suites 7 and 9 have separate conditional record commitment claims; the original six suites and suite 8 have no such claim.
 
 ## Verification
 

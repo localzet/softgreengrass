@@ -5,6 +5,8 @@ use aes_gcm_siv::{
     aead::{Aead, KeyInit, Payload},
     Aes256GcmSiv,
 };
+use sha2::{Digest, Sha512};
+use sha3::Sha3_512;
 use subtle::ConstantTimeEq;
 use zeroize::Zeroizing;
 
@@ -77,4 +79,52 @@ pub(super) fn open(
         return Err(Error::Authentication);
     }
     Ok(m)
+}
+
+const COMMIT_DOMAIN: &[u8] = b"SGG4/FORTRESS-C-SIV/commit/v1\0";
+const COMMIT_BYTES: usize = 128;
+
+fn commitment(r: &[u8; 72], outer: &[u8], k: &[u8]) -> [u8; COMMIT_BYTES] {
+    // All fields have fixed or header-determined lengths. Both hashes receive
+    // the same injectively encoded tuple, including the complete outer record.
+    let mut a = Sha512::new();
+    a.update(COMMIT_DOMAIN);
+    a.update(r);
+    a.update(outer);
+    a.update(k);
+    let mut b = Sha3_512::new();
+    b.update(COMMIT_DOMAIN);
+    b.update(r);
+    b.update(outer);
+    b.update(k);
+    let mut out = [0u8; COMMIT_BYTES];
+    out[..64].copy_from_slice(&a.finalize());
+    out[64..].copy_from_slice(&b.finalize());
+    out
+}
+
+pub(super) fn seal_committing(
+    r: &[u8; 72],
+    n: &[u8; 12],
+    m: &[u8],
+    k: &[u8],
+) -> Result<Vec<u8>, Error> {
+    let mut outer = seal(r, n, m, k)?;
+    let binding = commitment(r, &outer, k);
+    outer.extend_from_slice(&binding);
+    Ok(outer)
+}
+
+pub(super) fn open_committing(
+    r: &[u8; 72],
+    n: &[u8; 12],
+    rec: &[u8],
+    k: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let (outer, binding) = rec.split_at(rec.len().checked_sub(COMMIT_BYTES).ok_or(Error::Format)?);
+    let expected = commitment(r, outer, k);
+    if !bool::from(expected.as_slice().ct_eq(binding)) {
+        return Err(Error::Authentication);
+    }
+    open(r, n, outer, k)
 }
