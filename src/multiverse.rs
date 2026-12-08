@@ -152,13 +152,7 @@ fn locator(root: &[u8], e: &[u8; 226]) -> io::Result<[u8; LOCATOR_BYTES]> {
     Ok(v)
 }
 
-fn record_context(
-    e: &[u8; 226],
-    v: &[u8; LOCATOR_BYTES],
-    kind: u8,
-    j: u64,
-    n: usize,
-) -> [u8; 367] {
+fn record_context(e: &[u8; 226], v: &[u8; LOCATOR_BYTES], kind: u8, j: u64, n: usize) -> [u8; 367] {
     let mut r = [0; 367];
     r[..226].copy_from_slice(e);
     r[226] = kind;

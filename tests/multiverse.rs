@@ -12,8 +12,7 @@ fn interpretations_context_and_local_integrity() {
     let payload = vec![0x73; 4103];
     fs::write(&sources[0], &payload).unwrap();
     fs::write(&sources[1], b"").unwrap();
-    let h = multiverse::seal(&sources, &roots, &object, "caf\u{65}\u{301}", 4, 4096, 2)
-        .unwrap();
+    let h = multiverse::seal(&sources, &roots, &object, "caf\u{65}\u{301}", 4, 4096, 2).unwrap();
     assert_eq!(h, multiverse::inspect(&object).unwrap());
     assert_eq!(h.object_bytes(), 96 + 4 * (320 + 2 * (4096 + 128)));
     for root in &roots {
@@ -64,12 +63,7 @@ fn geometry_and_all_cover() {
         h.object_bytes(),
         96 + 16 * (320 + (1u64 << 20) * ((1 << 22) + 128))
     );
-    for (slots, b, n) in [
-        (0, 4096, 1),
-        (17, 4096, 1),
-        (1, 4097, 1),
-        (1, 4096, 0),
-    ] {
+    for (slots, b, n) in [(0, 4096, 1), (17, 4096, 1), (1, 4097, 1), (1, 4096, 0)] {
         assert!(Geometry::new(slots, b, n, [0; 64]).is_err());
     }
     for i in [0, 8, 10, 14, 92] {
