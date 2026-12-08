@@ -19,3 +19,5 @@ See RELEASE-GATES.md for the required independent audit, leakage/crash validatio
 Release-evidence CI runs on source or root manifest/lock changes; extended fuzzing runs on root manifest/lock and fuzz changes (as well as manual dispatch). Require results from the candidate commit, not only from a prior version. Any subsequent release tag must identify a reviewed exact commit; packaging archives from another commit are not interchangeable.
 
 All verification workflows fetch the exact event commit by SHA rather than a moving branch ref, then retain the detached HEAD and object-format assertions. The first candidate workflow passed both Linux platforms and large-file stress; a delayed macOS runner correctly refused a newer branch HEAD. This checkout fix is not a relaxation of the commit verification gate.
+
+See [artifact provenance](ARTIFACT-PROVENANCE.md) for read-only inspection and opt-in main-only attestations. No automatic release or tag is created.

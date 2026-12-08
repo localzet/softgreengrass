@@ -1,0 +1,120 @@
+"""Synthetic archive cases, independent of actual runner artifacts."""
+import hashlib
+import io
+import json
+from pathlib import Path
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+from verify_candidate import verify, VERSION, STATUS, REQUIRED
+
+COMMIT = "12" * 32
+TARGET = "aarch64-apple-darwin"
+BASE = f"softgreengrass-{VERSION}-research-{TARGET}-{COMMIT[:12]}"
+
+def digest(data, alg="sha256"):
+    return hashlib.new(alg, data).hexdigest()
+
+class ArchiveTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.p = Path(self.temp.name)
+        self.archive = self.p / (BASE + ".tar.gz")
+        self.files = {name: b"fixture" for name in REQUIRED}
+        self.meta = {"version": VERSION, "status": STATUS, "commit": COMMIT, "target": TARGET,
+                     "rustc": f"rustc 1.100.1 (fixture)\nhost: {TARGET}\n",
+                     "binary_sha256": digest(self.files["sgg4"]),
+                     "binary_sha512": digest(self.files["sgg4"], "sha512"),
+                     "cargo_lock_sha256": digest(self.files["Cargo.lock"])}
+        self.files["BUILD.json"] = json.dumps(self.meta).encode()
+
+    def pack(self, extra=None, duplicate=False):
+        with tarfile.open(self.archive, "w:gz") as tar:
+            for name, data in self.files.items():
+                entry = tarfile.TarInfo(BASE + "/" + name)
+                entry.mode = 0o755 if name == "sgg4" else 0o644
+                entry.size = len(data)
+                tar.addfile(entry, io.BytesIO(data))
+                if duplicate and name == "sgg4":
+                    tar.addfile(entry, io.BytesIO(data))
+            if extra is not None:
+                tar.addfile(extra)
+        data = self.archive.read_bytes()
+        for alg in ("sha256", "sha512"):
+            (self.p / (BASE + "." + alg)).write_text(f"{digest(data, alg)}  {self.archive.name}\n")
+
+    def verify(self):
+        return verify(self.archive, COMMIT, TARGET)
+
+    def test_valid(self):
+        self.pack()
+        self.assertEqual(self.verify()["commit"], COMMIT)
+
+    def test_bad_checksum(self):
+        self.pack()
+        with self.archive.open("ab") as f:
+            f.write(b"x")
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_wrong_commit_even_with_recomputed_checksums(self):
+        self.meta["commit"] = "ab" * 32
+        self.files["BUILD.json"] = json.dumps(self.meta).encode()
+        self.pack()
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_wrong_binary_even_with_recomputed_checksums(self):
+        self.files["sgg4"] = b"changed"
+        self.pack()
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_missing(self):
+        del self.files["SECURITY.md"]
+        self.pack()
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_duplicate(self):
+        self.pack(duplicate=True)
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_traversal(self):
+        self.pack(tarfile.TarInfo(BASE + "/docs/../../outside"))
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_symlink(self):
+        entry = tarfile.TarInfo(BASE + "/docs/extra.md")
+        entry.type = tarfile.SYMTYPE
+        entry.linkname = "/etc/passwd"
+        self.pack(entry)
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_wrong_target(self):
+        self.meta["target"] = "x86_64-unknown-linux-gnu"
+        self.files["BUILD.json"] = json.dumps(self.meta).encode()
+        self.pack()
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_decompressed_limit(self):
+        self.files["docs/large.md"] = bytes(20000)
+        self.pack()
+        with patch("verify_candidate.LIMIT", 16384):
+            with self.assertRaisesRegex(ValueError, "decompressed archive size"):
+                self.verify()
+
+    def test_duplicate_json_key(self):
+        self.files["BUILD.json"] = b'{"commit":"x","commit":"y"}'
+        self.pack()
+        with self.assertRaises(ValueError):
+            self.verify()
+
+if __name__ == "__main__":
+    unittest.main()

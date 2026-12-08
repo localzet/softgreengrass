@@ -6,6 +6,8 @@ on:
       - 'Cargo.lock'
       - 'src/**'
       - 'verification/package_candidate.py'
+      - 'verification/verify_candidate.py'
+      - 'verification/test_candidate.py'
       - 'verification/large_files.py'
       - 'docs/**'
       - 'README.md'
@@ -17,12 +19,20 @@ on:
       - 'Cargo.lock'
       - 'src/**'
       - 'verification/package_candidate.py'
+      - 'verification/verify_candidate.py'
+      - 'verification/test_candidate.py'
       - 'verification/large_files.py'
       - 'docs/**'
       - 'README.md'
       - 'SECURITY.md'
       - '.github/workflows/research-candidate.yml'
   workflow_dispatch:
+    inputs:
+      attest:
+        description: Generate public build provenance for CI archives (main only)
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
@@ -77,7 +87,14 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           python3 verification/package_candidate.py target/release/sgg4 "$TARGET" packages "$(git show -s --format=%ct HEAD)"
-      - uses: actions/upload-artifact@v4
+      - name: Independently inspect package and negative cases
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python3 verification/verify_candidate.py packages/*.tar.gz --commit "$GITHUB_SHA" --target "$TARGET" --source-tree .
+          python3 verification/test_candidate.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: research-candidate-${{ matrix.target }}
           path: packages/
@@ -88,3 +105,73 @@ jobs:
           name: large-file-stress
           path: large-files.json
           if-no-files-found: ignore
+
+  provenance:
+    needs: native
+    if: github.event_name == 'workflow_dispatch' && inputs.attest && github.ref == 'refs/heads/main' && github.repository == 'localzet/softgreengrass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Fetch and verify exact event commit
+        shell: bash
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo "Unexpected commit identifier length"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 | tr -d '\r\n')"
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse --show-object-format)" = "$format"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: research-candidate-*
+          path: candidate-artifacts
+      - name: Verify the three same-run archives before attestation
+        shell: bash
+        run: |
+          set -euo pipefail
+          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu aarch64-apple-darwin; do
+            python3 verification/verify_candidate.py "candidate-artifacts/research-candidate-$target/"*.tar.gz \
+              --commit "$GITHUB_SHA" --target "$target" --source-tree .
+          done
+          test "$(find candidate-artifacts -type f -name '*.tar.gz' | wc -l)" -eq 3
+      - name: Attest the three compressed archives
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: candidate-artifacts/research-candidate-*/*.tar.gz
+      - name: Verify each signed provenance statement
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          mkdir -p provenance-results
+          test -f "$BUNDLE"
+          cp "$BUNDLE" provenance-results/attestation.jsonl
+          for archive in candidate-artifacts/research-candidate-*/*.tar.gz; do
+            gh attestation verify "$archive" --bundle "$BUNDLE" \
+              --repo localzet/softgreengrass \
+              --signer-workflow localzet/softgreengrass/.github/workflows/research-candidate.yml \
+              --source-ref refs/heads/main --source-digest "$GITHUB_SHA" \
+              --deny-self-hosted-runners --format json > "provenance-results/$(basename "$archive").json"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: research-candidate-provenance
+          path: provenance-results/
+          if-no-files-found: error
