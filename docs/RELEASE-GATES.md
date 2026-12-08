@@ -48,3 +48,5 @@ Key sizes are not security bits. Every computational object requires fresh indep
 - Release artifact provenance, verified reproducibility if claimed, and supported maintenance/security disclosure policy.
 
 The internal audit, differential tests, and SMT models cannot replace these gates. A research prerelease must be labeled as such. A version number is not a security certification.
+
+Before public distribution, the owner must choose an appropriate license and confirm rights to redistribute dependencies and documentation; CI artifacts are research evaluation only. Candidate version numbering does not waive any gate. See RESEARCH-CANDIDATE.md.
