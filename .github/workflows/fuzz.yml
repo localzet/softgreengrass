@@ -36,7 +36,7 @@ jobs:
           git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
           auth="$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 -w0)"
           echo "::add-mask::$auth"
-          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse --show-object-format)" = "$format"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"

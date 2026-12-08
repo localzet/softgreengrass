@@ -17,3 +17,5 @@ Linux x86-64 stress: 64 MiB + 17 bytes (non-aligned), B=1 MiB and N=65 for all n
 See RELEASE-GATES.md for the required independent audit, leakage/crash validation, production security proofs and support policy. Resolve licensing and verify artifact provenance before distributing. Record actual CI results before claiming any target support. No stable 1.0 publication by this change.
 
 Release-evidence CI runs on source or root manifest/lock changes; extended fuzzing runs on root manifest/lock and fuzz changes (as well as manual dispatch). Require results from the candidate commit, not only from a prior version. Any subsequent release tag must identify a reviewed exact commit; packaging archives from another commit are not interchangeable.
+
+All verification workflows fetch the exact event commit by SHA rather than a moving branch ref, then retain the detached HEAD and object-format assertions. The first candidate workflow passed both Linux platforms and large-file stress; a delayed macOS runner correctly refused a newer branch HEAD. This checkout fix is not a relaxation of the commit verification gate.
