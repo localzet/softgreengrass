@@ -42,3 +42,7 @@ Split an ABSOLUTE key envelope using `split-absolute`, then recover from exactly
 ## HYBRID-PQ (experimental)
 
 ML-KEM-1024 plus X25519 recipient key transport for computational SGG4 envelopes only. Use `pq-keygen`, `pq-wrap --trusted-recipient`, and `pq-unwrap`. See [format and threat model](docs/HYBRID-PQ.md). Authenticate recipient public keys independently; no sender authentication or forward secrecy. ABSOLUTE is deliberately excluded.
+
+## MULTIVERSE / SGG3-PQ-1 (experimental)
+
+Static multiple-interpretation containers in the separate SGG3 format from the original article. Use `mv-seal`, `mv-open`, `mv-verify` and `mv-inspect`. See [the format and scope](docs/MULTIVERSE.md). Only selected-slot integrity, conditional static occupancy hiding, and trusted local file operations; no coercion or multi-snapshot guarantee.
