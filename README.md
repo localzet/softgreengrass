@@ -50,3 +50,7 @@ Static multiple-interpretation containers in the separate SGG3 format from the o
 ## PQ-SIGNATURES v1 (experimental)
 
 Detached ML-DSA-87 sender authentication for a computational SGG4 object and its HYBRID-PQ v1 packet. Use `sig-keygen`, `sig-sign`, `sig-verify`, and `pq-unwrap-signed`. See [format and threat model](docs/PQ-SIGNATURES.md). Independently trust the sender public key and keep the object immutable through subsequent decryption. No replay or certificate infrastructure.
+
+## Authenticated threshold recovery (experimental)
+
+Use `auth-shares` with trusted original shares, then `recover-authenticated` with a private one-attempt verifier bundle, public masked tags and a durable registry. See [the format and conditional proof](docs/SHARE-AUTH.md). No change to legacy sharing; no fallback to unauthenticated recovery.

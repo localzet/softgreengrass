@@ -223,6 +223,36 @@ mod cli {
             #[arg(long)]
             os_random_demo: bool,
         },
+        AuthShares {
+            #[arg(long = "share", required = true)]
+            shares: Vec<PathBuf>,
+            #[arg(long)]
+            tags: PathBuf,
+            #[arg(long)]
+            verifier: PathBuf,
+            #[arg(long)]
+            trusted_dealer: bool,
+            #[arg(
+                long,
+                conflicts_with = "os_random_demo",
+                required_unless_present = "os_random_demo"
+            )]
+            entropy_file: Option<PathBuf>,
+            #[arg(long)]
+            os_random_demo: bool,
+        },
+        RecoverAuthenticated {
+            #[arg(long = "share", required = true)]
+            shares: Vec<PathBuf>,
+            #[arg(long)]
+            tags: PathBuf,
+            #[arg(long)]
+            verifier: PathBuf,
+            #[arg(long)]
+            registry: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+        },
         RecoverAbsolute {
             #[arg(long)]
             key: PathBuf,
@@ -287,6 +317,31 @@ mod cli {
                     eprintln!("Warning: OS CSPRNG sharing is computational only.");
                 }
                 threshold::split(&key, &shares, threshold, entropy_file.as_deref())?;
+            }
+            Command::AuthShares {
+                shares,
+                tags,
+                verifier,
+                trusted_dealer,
+                entropy_file,
+                os_random_demo,
+            } => {
+                if !trusted_dealer {
+                    return Err(io::Error::other("Trusted dealer required"));
+                }
+                if os_random_demo {
+                    eprintln!("Warning: OS CSPRNG authentication is computational only.");
+                }
+                threshold::auth::issue(&shares, &tags, &verifier, entropy_file.as_deref())?;
+            }
+            Command::RecoverAuthenticated {
+                shares,
+                tags,
+                verifier,
+                registry,
+                key,
+            } => {
+                threshold::auth::recover(&shares, &tags, &verifier, &registry, &key)?;
             }
             Command::RecoverAbsolute {
                 key,
