@@ -48,7 +48,9 @@ fn authenticated_recovery_and_burn_on_failure() {
             fs::write(&shares[0], original).unwrap();
             fs::write(&tags, original_tags).unwrap();
             let retry = p.join(format!("retry-{attack}"));
-            assert!(threshold::auth::recover(&selected, &tags, &verifier, &registry, &retry).is_err());
+            assert!(
+                threshold::auth::recover(&selected, &tags, &verifier, &registry, &retry).is_err()
+            );
             assert!(!retry.exists());
         }
     }
@@ -76,8 +78,10 @@ fn external_entropy_and_concurrent_single_attempt() {
     let a = p.join("out-a");
     let b = p.join("out-b");
     let outcomes = std::thread::scope(|s| {
-        let x = s.spawn(|| threshold::auth::recover(&shares, &tags, &verifier, &ledger, &a).is_ok());
-        let y = s.spawn(|| threshold::auth::recover(&shares, &tags, &verifier, &ledger, &b).is_ok());
+        let x =
+            s.spawn(|| threshold::auth::recover(&shares, &tags, &verifier, &ledger, &a).is_ok());
+        let y =
+            s.spawn(|| threshold::auth::recover(&shares, &tags, &verifier, &ledger, &b).is_ok());
         [x.join().unwrap(), y.join().unwrap()]
     });
     assert_eq!(outcomes.iter().filter(|&&v| v).count(), 1);
