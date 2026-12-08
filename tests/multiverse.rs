@@ -112,7 +112,13 @@ fn cli_maximum_record_size() {
     ]);
     assert!(result.status.success(), "{result:?}");
     let result = run(&[
-        "mv-open", "object", "out", "--key", "key", "--context", "public",
+        "mv-open",
+        "object",
+        "out",
+        "--key",
+        "key",
+        "--context",
+        "public",
     ]);
     assert!(result.status.success(), "{result:?}");
     assert_eq!(fs::read(d.path().join("out")).unwrap(), b"large record");
