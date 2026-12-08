@@ -13,6 +13,9 @@ use std::{
 use tempfile::NamedTempFile;
 use zeroize::Zeroizing;
 
+#[path = "share_auth.rs"]
+pub mod auth;
+
 const MAGIC: &[u8; 8] = b"SGG4SHR1";
 const HEADER_BYTES: usize = 112;
 const MAX_SHARES: usize = 16;
