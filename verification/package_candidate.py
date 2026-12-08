@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from notice_bundle import generate
 
 def sha(path, name):
     return hashlib.new(name, path.read_bytes()).hexdigest()
@@ -24,6 +25,7 @@ def main():
     base = f"softgreengrass-1.0.0-rc.1-research-{target}-{commit[:12]}"
     outdir.mkdir(parents=True, exist_ok=True)
     archive = outdir / f"{base}.tar.gz"
+    notice_json, notice_text = generate(Path.cwd().resolve(), commit, target)
     metadata = {
         "version": version.split()[1], "status": "research-only, not independently audited",
         "target": target, "commit": commit, "source_date_epoch": epoch,
@@ -31,9 +33,14 @@ def main():
         "cargo_lock_sha256": sha(Path("Cargo.lock"), "sha256"),
         "license_id": "LicenseRef-SOFTGREENGRASS-Research-1.0",
         "license_sha256": sha(Path("LICENSE"), "sha256"),
+        "third_party_notices_sha256": hashlib.sha256(notice_json).hexdigest(),
+        "third_party_notices_text_sha256": hashlib.sha256(notice_text).hexdigest(),
+        "third_party_review": "pending_manual_review",
         "binary_sha256": sha(binary, "sha256"), "binary_sha512": sha(binary, "sha512"),
     }
     contents = {"sgg4": (binary.read_bytes(), 0o755),
+                "THIRD-PARTY-NOTICES.json": (notice_json, 0o644),
+                "THIRD-PARTY-NOTICES.txt": (notice_text, 0o644),
                 "BUILD.json": ((json.dumps(metadata, indent=2, sort_keys=True) + "\n").encode(), 0o644)}
     for path in [Path("README.md"), Path("SECURITY.md"), Path("LICENSE"), Path("Cargo.lock"), *sorted(Path("docs").glob("*.md"))]:
         contents[path.as_posix()] = (path.read_bytes(), 0o644)

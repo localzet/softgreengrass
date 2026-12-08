@@ -21,3 +21,5 @@ Release-evidence CI runs on source or root manifest/lock changes; extended fuzzi
 All verification workflows fetch the exact event commit by SHA rather than a moving branch ref, then retain the detached HEAD and object-format assertions. The first candidate workflow passed both Linux platforms and large-file stress; a delayed macOS runner correctly refused a newer branch HEAD. This checkout fix is not a relaxation of the commit verification gate.
 
 See [artifact provenance](ARTIFACT-PROVENANCE.md) for read-only inspection and opt-in main-only attestations. No automatic release or tag is created.
+
+Native archives include machine-readable and human-readable THIRD-PARTY-NOTICES from the actual core dependency graph, with exact lockfile coverage, target metadata and pending-review status. See LICENSING.md. These do not constitute legal clearance.

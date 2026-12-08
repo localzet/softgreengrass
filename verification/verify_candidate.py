@@ -7,11 +7,13 @@ import json
 from pathlib import Path
 import re
 import tarfile
+from notice_bundle import inspect as inspect_notices
 
 VERSION = "1.0.0-rc.1"
 TARGETS = {"x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-apple-darwin"}
 LICENSE_ID = "LicenseRef-SOFTGREENGRASS-Research-1.0"
-REQUIRED = {"sgg4", "BUILD.json", "Cargo.lock", "README.md", "SECURITY.md", "LICENSE",
+NOTICE_FILES = {"THIRD-PARTY-NOTICES.json", "THIRD-PARTY-NOTICES.txt"}
+REQUIRED = NOTICE_FILES | {"sgg4", "BUILD.json", "Cargo.lock", "README.md", "SECURITY.md", "LICENSE",
             "docs/FORMAT.md", "docs/RESEARCH-CANDIDATE.md", "docs/RELEASE-GATES.md", "docs/LICENSING.md"}
 LIMIT = 64 * 1024 * 1024
 STATUS = "research-only, not independently audited"
@@ -86,11 +88,18 @@ def verify(archive, commit, target, source_tree=None):
     require(metadata.get("license_id") == LICENSE_ID, "wrong project license identifier")
     require(metadata.get("license_sha256") == sha(contents["LICENSE"], "sha256"),
             "embedded license hash mismatch")
+    require(metadata.get("third_party_review") == "pending_manual_review", "unexpected third-party review status")
+    require(metadata.get("third_party_notices_sha256") == sha(contents["THIRD-PARTY-NOTICES.json"], "sha256"),
+            "notice bundle hash mismatch")
+    require(metadata.get("third_party_notices_text_sha256") == sha(contents["THIRD-PARTY-NOTICES.txt"], "sha256"),
+            "notice text hash mismatch")
+    inspect_notices(contents["THIRD-PARTY-NOTICES.json"], contents["THIRD-PARTY-NOTICES.txt"],
+                    contents["Cargo.lock"], commit, target)
     if source_tree is not None:
         expected = {"README.md", "SECURITY.md", "LICENSE", "Cargo.lock"}
         expected.update(p.relative_to(source_tree).as_posix()
                         for p in (source_tree / "docs").glob("*.md"))
-        require(set(contents) == expected | {"sgg4", "BUILD.json"}, "source file set mismatch")
+        require(set(contents) == expected | NOTICE_FILES | {"sgg4", "BUILD.json"}, "source file set mismatch")
         for name in expected:
             require(contents[name] == (source_tree / name).read_bytes(), "source mismatch: " + name)
     return metadata

@@ -7,7 +7,8 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
-from verify_candidate import verify, VERSION, STATUS, REQUIRED, LICENSE_ID
+from verify_candidate import verify, VERSION, STATUS, REQUIRED, LICENSE_ID, NOTICE_FILES
+from notice_bundle import canonical, render, SCOPE, STATUS as REVIEW_STATUS
 
 COMMIT = "12" * 32
 TARGET = "aarch64-apple-darwin"
@@ -23,11 +24,27 @@ class ArchiveTests(unittest.TestCase):
         self.p = Path(self.temp.name)
         self.archive = self.p / (BASE + ".tar.gz")
         self.files = {name: b"fixture" for name in REQUIRED}
+        self.files["Cargo.lock"] = b'version = 4\n[[package]]\nname = "fixture"\nversion = "1.0.0"\nsource = "registry+https://example.invalid"\n'
+        text = "fixture license\n"
+        self.bundle = {"schema": 1, "status": REVIEW_STATUS, "scope": SCOPE,
+                       "commit": COMMIT, "target": TARGET,
+                       "lock_sha256": digest(self.files["Cargo.lock"]), "notice_count": 1,
+                       "packages": [{"name": "fixture", "version": "1.0.0",
+                                     "source": "registry+https://example.invalid",
+                                     "license_expression": "MIT", "declared_license_file": None,
+                                     "in_target_view": True, "review_flags": [], "review_status": REVIEW_STATUS,
+                                     "notices": [{"file": "LICENSE", "text": text,
+                                                  "sha256": digest(text.encode()), "bytes": len(text.encode())}]}]}
+        self.files["THIRD-PARTY-NOTICES.json"] = canonical(self.bundle)
+        self.files["THIRD-PARTY-NOTICES.txt"] = render(self.bundle)
         self.meta = {"version": VERSION, "status": STATUS, "commit": COMMIT, "target": TARGET,
                      "rustc": f"rustc 1.100.1 (fixture)\nhost: {TARGET}\n",
                      "binary_sha256": digest(self.files["sgg4"]),
                      "binary_sha512": digest(self.files["sgg4"], "sha512"),
                      "cargo_lock_sha256": digest(self.files["Cargo.lock"]),
+                     "third_party_review": REVIEW_STATUS,
+                     "third_party_notices_sha256": digest(self.files["THIRD-PARTY-NOTICES.json"]),
+                     "third_party_notices_text_sha256": digest(self.files["THIRD-PARTY-NOTICES.txt"]),
                      "license_id": LICENSE_ID,
                      "license_sha256": digest(self.files["LICENSE"])}
         self.files["BUILD.json"] = json.dumps(self.meta).encode()
@@ -134,7 +151,7 @@ class ArchiveTests(unittest.TestCase):
     def test_changed_license_with_recomputed_hash_and_trusted_tree(self):
         source = self.p / "trusted"
         for name, data in self.files.items():
-            if name not in ("sgg4", "BUILD.json"):
+            if name not in ("sgg4", "BUILD.json") and name not in NOTICE_FILES:
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
@@ -146,6 +163,54 @@ class ArchiveTests(unittest.TestCase):
         self.verify()
         with self.assertRaisesRegex(ValueError, "source mismatch: LICENSE"):
             verify(self.archive, COMMIT, TARGET, source)
+
+    def refresh_notices(self):
+        self.files["THIRD-PARTY-NOTICES.json"] = canonical(self.bundle)
+        self.files["THIRD-PARTY-NOTICES.txt"] = render(self.bundle)
+        self.meta["third_party_notices_sha256"] = digest(self.files["THIRD-PARTY-NOTICES.json"])
+        self.meta["third_party_notices_text_sha256"] = digest(self.files["THIRD-PARTY-NOTICES.txt"])
+        self.files["BUILD.json"] = json.dumps(self.meta).encode()
+
+    def test_notice_omission(self):
+        del self.files["THIRD-PARTY-NOTICES.txt"]
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "missing required"):
+            self.verify()
+
+    def test_notice_hash_mismatch(self):
+        self.files["THIRD-PARTY-NOTICES.json"] += b"x"
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "notice bundle hash mismatch"):
+            self.verify()
+
+    def test_notice_omitted_package_even_with_updated_hashes(self):
+        self.bundle["packages"] = []
+        self.bundle["notice_count"] = 0
+        self.refresh_notices()
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "package coverage mismatch"):
+            self.verify()
+
+    def test_notice_modified_text_even_with_updated_bundle_hash(self):
+        self.bundle["packages"][0]["notices"][0]["text"] = "modified"
+        self.refresh_notices()
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "notice byte/hash mismatch"):
+            self.verify()
+
+    def test_notice_wrong_target(self):
+        self.bundle["target"] = "x86_64-unknown-linux-gnu"
+        self.refresh_notices()
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "notice commit/target mismatch"):
+            self.verify()
+
+    def test_notice_false_approval(self):
+        self.bundle["status"] = "approved"
+        self.refresh_notices()
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "unexpected notice schema/status"):
+            self.verify()
 
     def test_duplicate_json_key(self):
         self.files["BUILD.json"] = b'{"commit":"x","commit":"y"}'

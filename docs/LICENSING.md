@@ -108,3 +108,7 @@ license alternatives and actual redistribution scope before public release.
 
 First inventory evidence:
 https://github.com/localzet/softgreengrass/actions/runs/48139539162
+
+## Candidate notice bundles
+
+Every native candidate archive now includes THIRD-PARTY-NOTICES.json and THIRD-PARTY-NOTICES.txt, generated from the actual locked core graph on its native runner. The JSON preserves exact UTF-8 notice text and per-file byte counts and hashes; the readable text is deterministically rendered from that index. All registry packages in the core lockfile must be covered, including conservative development/build and other-platform entries. Target membership from Cargo metadata is marked separately, not proof of actual binary linkage. Missing license text and compound terms are preserved as review flags, not silently replaced or waived. No fuzz or HQC binary is shipped; their separate inventory remains available for review. The inspector compares both bundle hashes, lockfile package identities, commit, target, every notice hash and the rendered text. It cannot independently certify upstream text authenticity from an untrusted archive; trust the actual build provenance and review source notices. The bundle is explicitly pending_manual_review. This is a technical evidence bundle, not a legally complete release NOTICE: compiler/runtime, embedded source headers, license choices and required additional material still need review. No automatic public release.
