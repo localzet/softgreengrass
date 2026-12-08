@@ -56,7 +56,7 @@ jobs:
         run: |
           cargo +nightly metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > /dev/null
           python3 fuzz/seed_corpus.py
-          for target in headers records hybrid oram; do
+          for target in headers records hybrid oram files; do
             cargo +nightly fuzz run "$target" -- -runs=1000 -max_len=8192 -timeout=20 -rss_limit_mb=2048
           done
       - uses: actions/upload-artifact@v4

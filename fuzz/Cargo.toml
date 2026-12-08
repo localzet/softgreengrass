@@ -42,3 +42,10 @@ path = "fuzz_targets/oram.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "files"
+path = "fuzz_targets/files.rs"
+test = false
+doc = false
+bench = false
