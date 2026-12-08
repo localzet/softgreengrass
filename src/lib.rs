@@ -334,6 +334,8 @@ pub fn open_record(h: &Header, j: u64, rec: &[u8], k: &[u8]) -> Result<Zeroizing
     Ok(Zeroizing::new(plain))
 }
 
+#[cfg(unix)]
+mod digest_reader;
 mod field;
 mod siv;
 

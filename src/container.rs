@@ -78,11 +78,15 @@ pub(crate) fn eof(f: &mut impl Read) -> io::Result<()> {
 fn header(f: &mut impl Read) -> io::Result<Header> {
     crypto(Header::parse(&exact(f, 64)?))
 }
-pub(crate) fn key_header(f: &mut File) -> io::Result<Header> {
+fn key_header_read(f: &mut impl Read, len: u64) -> io::Result<Header> {
     let p = exact(f, 72)?;
     let h = crypto(Header::parse(&p[8..]))?;
-    crypto(h.validate_envelope_prefix(&p, f.metadata()?.len()))?;
+    crypto(h.validate_envelope_prefix(&p, len))?;
     Ok(h)
+}
+pub(crate) fn key_header(f: &mut File) -> io::Result<Header> {
+    let len = f.metadata()?.len();
+    key_header_read(f, len)
 }
 fn capacity(h: &Header) -> u64 {
     h.block() as u64 * h.blocks()
@@ -247,14 +251,15 @@ pub fn seal_prepared(src: &Path, dst: &Path, key: &Path, registry: &Path) -> io:
 pub(crate) fn open_data(
     src: &mut impl Read,
     src_len: u64,
-    key: &mut File,
+    key: &mut impl Read,
+    key_len: u64,
     mut out: Option<&mut File>,
     expected: Option<Suite>,
 ) -> io::Result<Header> {
     let h = header(src)?;
     if expected.is_some_and(|s| s != h.suite())
         || src_len != h.object_bytes()
-        || key_header(key)? != h
+        || key_header_read(key, key_len)? != h
     {
         return Err(invalid());
     }
@@ -307,9 +312,10 @@ pub fn open_file(
     let mut f = regular(src, false)?;
     let mut k = regular(key, true)?;
     let len = f.metadata()?.len();
+    let key_len = k.metadata()?.len();
     let mut result = None;
     staged(dst, |out| {
-        result = Some(open_data(&mut f, len, &mut k, Some(out), expected)?);
+        result = Some(open_data(&mut f, len, &mut k, key_len, Some(out), expected)?);
         Ok(())
     })?;
     result.ok_or_else(invalid)
@@ -317,7 +323,9 @@ pub fn open_file(
 pub fn verify_file(src: &Path, key: &Path, expected: Option<Suite>) -> io::Result<Header> {
     let mut f = regular(src, false)?;
     let len = f.metadata()?.len();
-    open_data(&mut f, len, &mut regular(key, true)?, None, expected)
+    let mut k = regular(key, true)?;
+    let key_len = k.metadata()?.len();
+    open_data(&mut f, len, &mut k, key_len, None, expected)
 }
 /// Structural inspection only, never authenticated.
 pub fn inspect_file(src: &Path) -> io::Result<Header> {

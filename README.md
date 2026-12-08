@@ -74,3 +74,5 @@ Deterministic mutation regressions plus isolated coverage-guided fuzz targets fo
 ## Formal model checks
 
 Separate SMT and exhaustive finite-field verification in `verification/`; see [scope and correspondence](docs/FORMAL-MODELS.md). Not full Rust refinement, cryptographic proof or audit.
+
+Use `pq-open-signed` for authenticated direct decryption without exporting a content key. It checks sender before decapsulation and rechecks the signed digest of the bytes actually decrypted.

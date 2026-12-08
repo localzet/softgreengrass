@@ -194,6 +194,20 @@ mod cli {
             #[arg(long)]
             trusted_sender: bool,
         },
+        PqOpenSigned {
+            object: PathBuf,
+            output: PathBuf,
+            #[arg(long)]
+            packet: PathBuf,
+            #[arg(long)]
+            signature: PathBuf,
+            #[arg(long)]
+            sender_public: PathBuf,
+            #[arg(long)]
+            trusted_sender: bool,
+            #[arg(long)]
+            secret: PathBuf,
+        },
         PqUnwrapSigned {
             object: PathBuf,
             #[arg(long)]
@@ -476,6 +490,27 @@ mod cli {
                     return Err(io::Error::other("Authenticate sender public key first"));
                 }
                 signatures::verify(&object, &packet, &signature, &sender_public)?;
+            }
+            Command::PqOpenSigned {
+                object,
+                output,
+                packet,
+                signature,
+                sender_public,
+                trusted_sender,
+                secret,
+            } => {
+                if !trusted_sender {
+                    return Err(io::Error::other("Authenticate sender public key first"));
+                }
+                signatures::open_signed(
+                    &object,
+                    &packet,
+                    &signature,
+                    &sender_public,
+                    &secret,
+                    &output,
+                )?;
             }
             Command::PqUnwrapSigned {
                 object,

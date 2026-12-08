@@ -37,3 +37,12 @@ sgg4 open object.sgg restored.bin --key received.key
 Alternatively use sig-verify with the same object, packet, signature and independently trusted sender public key to verify without recipient secret. Preserve immutable object bytes until decryption. Never expose the sender private seed or recovered content key.
 
 References: NIST FIPS 204, https://csrc.nist.gov/pubs/fips/204/final; RustCrypto ml-dsa 0.1.2 documentation, https://docs.rs/ml-dsa/0.1.2/ml_dsa/.
+
+## Direct authenticated open (preferred)
+
+```sh
+sgg4 pq-open-signed object.sgg restored.bin --packet object.pq --signature object.sig \
+  --sender-public sender.pk --trusted-sender --secret recipient.sk
+```
+
+First pass verifies the sender signature over exact packet bytes and the dual object digest, before decapsulation. The recovered envelope remains in zeroizing memory. A second pass feeds the same stream into the record engine and both hash functions; the authenticated digest and header must match before publishing plaintext. Even a replacement with valid AEAD records cannot be published unless it matches the signed snapshot digest (subject to collision resistance). The path may change between passes; no claim that untrusted bytes are never decrypted in the second pass, only that no output is published without all checks. No extra key file; private staged plaintext can remain after a crash. Legacy split workflow still requires immutable input. No replay protection.
