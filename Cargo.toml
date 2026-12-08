@@ -15,7 +15,6 @@ hmac = "0.12"
 sha2 = "0.10"
 sha3 = "0.10"
 tiny-keccak = { version = "2.0.2", features = ["kmac"] }
-num-bigint = "0.4"
 subtle = "2.6"
 zeroize = { version = "1.8", features = ["alloc"] }
 
@@ -29,6 +28,7 @@ libc = "0.2"
 clap = { version = "4.5", features = ["derive"] }
 
 [dev-dependencies]
+num-bigint = "0.4"
 hex = "0.4"
 
 [[bin]]

@@ -1,7 +1,7 @@
 //! One-attempt information-theoretic share authentication, trusted dealer.
-//! Variable-time reference field arithmetic; no machine-side secrecy claim.
+//! Fixed-width field arithmetic; no machine-side secrecy certification.
 use super::*;
-use num_bigint::BigUint;
+use crate::field::{Kind, Polynomial};
 use std::fs::OpenOptions;
 use std::os::unix::fs::OpenOptionsExt;
 use subtle::ConstantTimeEq;
@@ -11,19 +11,7 @@ const TAGS: &[u8; 8] = b"SGG4SAT1";
 const PREFIX: usize = 160;
 const FIELD: usize = 66;
 
-fn prime() -> BigUint {
-    (BigUint::from(1u8) << 521usize) - 1u8
-}
-
-fn field(bytes: &[u8], p: &BigUint) -> io::Result<BigUint> {
-    let v = BigUint::from_bytes_be(bytes);
-    if bytes.len() != FIELD || &v >= p {
-        return Err(invalid());
-    }
-    Ok(v)
-}
-
-fn sample(source: &mut Option<File>, p: &BigUint) -> io::Result<Zeroizing<[u8; FIELD]>> {
+fn sample(source: &mut Option<File>) -> io::Result<Zeroizing<[u8; FIELD]>> {
     let mut b = Zeroizing::new([0; FIELD]);
     loop {
         match source.as_mut() {
@@ -31,41 +19,9 @@ fn sample(source: &mut Option<File>, p: &BigUint) -> io::Result<Zeroizing<[u8; F
             None => rng(&mut b[..])?,
         }
         b[0] &= 1;
-        if field(&b[..], p).is_ok() {
+        if Kind::F521.is_canonical(&b[..]) {
             return Ok(b);
         }
-    }
-}
-
-struct Poly {
-    a: BigUint,
-    z: BigUint,
-    v: BigUint,
-}
-
-impl Poly {
-    fn new(a: &[u8], z: &[u8], p: &BigUint) -> io::Result<Self> {
-        Ok(Self {
-            a: field(a, p)?,
-            z: field(z, p)?,
-            v: BigUint::from(0u8),
-        })
-    }
-
-    // Each call is a separately right-zero-padded component of fixed length.
-    fn update(&mut self, data: &[u8], p: &BigUint) {
-        for chunk in data.chunks(64) {
-            let mut b = Zeroizing::new([0; 64]);
-            b[..chunk.len()].copy_from_slice(chunk);
-            self.v = ((&self.v + BigUint::from_bytes_be(&b[..])) * &self.a) % p;
-        }
-    }
-
-    fn finish(self, p: &BigUint) -> [u8; FIELD] {
-        let v = ((self.v + self.z) % p).to_bytes_be();
-        let mut out = [0; FIELD];
-        out[FIELD - v.len()..].copy_from_slice(&v);
-        out
     }
 }
 
@@ -97,10 +53,11 @@ fn ticket_prefix(set: &ShareSet, id: &[u8; 32], demo: bool) -> [u8; PREFIX] {
     b
 }
 
-fn init_poly(key: &[u8], prefix: &[u8], set: &ShareSet, x: u8, p: &BigUint) -> io::Result<Poly> {
-    let mut poly = Poly::new(&key[..FIELD], &key[FIELD..], p)?;
-    poly.update(prefix, p);
-    poly.update(&set.encode(x), p);
+fn init_poly(key: &[u8], prefix: &[u8], set: &ShareSet, x: u8) -> io::Result<Polynomial> {
+    let mut poly =
+        Polynomial::new(Kind::F521, &key[..FIELD], &key[FIELD..]).map_err(|_| invalid())?;
+    poly.update(prefix);
+    poly.update(&set.encode(x));
     Ok(poly)
 }
 
@@ -126,23 +83,22 @@ pub fn issue(
     rng(&mut id)?;
     let prefix = ticket_prefix(&set, &id, entropy.is_none());
     let mut source = entropy.map(|p| regular(p, true)).transpose()?;
-    let p = prime();
     let mut keys = Zeroizing::new(Vec::new());
     let mut public = prefix.to_vec();
     for (x, mut f) in inputs {
-        let a = sample(&mut source, &p)?;
-        let z = sample(&mut source, &p)?;
+        let a = sample(&mut source)?;
+        let z = sample(&mut source)?;
         let mut pair = Zeroizing::new(Vec::with_capacity(2 * FIELD));
         pair.extend_from_slice(&a[..]);
         pair.extend_from_slice(&z[..]);
-        let mut poly = init_poly(&pair, &prefix, &set, x, &p)?;
+        let mut poly = init_poly(&pair, &prefix, &set, x)?;
         for _ in 0..=set.header.blocks() {
             let body = exact(&mut f, set.header.record_key_bytes())?;
-            poly.update(&body, &p);
+            poly.update(&body);
         }
         eof(&mut f)?;
         keys.extend_from_slice(&pair);
-        public.extend_from_slice(&poly.finish(&p));
+        public.extend_from_slice(&poly.finish());
     }
     // Private verifier is written first. A failure may leave an orphan.
     staged(verifier, |out| {
@@ -214,7 +170,6 @@ pub fn recover(
     if inputs.len() != usize::from(set.threshold) || prefix[8..120] != set.encode(0) {
         return Err(invalid());
     }
-    let p = prime();
     let mut polys = Vec::new();
     let mut indices = Vec::new();
     for (x, _) in &inputs {
@@ -224,7 +179,6 @@ pub fn recover(
             &prefix,
             &set,
             *x,
-            &p,
         )?);
         indices.push(*x);
     }
@@ -236,7 +190,7 @@ pub fn recover(
             let mut record = Zeroizing::new(vec![0; set.header.record_key_bytes()]);
             for (((_, f), poly), &w) in inputs.iter_mut().zip(&mut polys).zip(&ws) {
                 let body = exact(f, record.len())?;
-                poly.update(&body, &p);
+                poly.update(&body);
                 for (s, &y) in record.iter_mut().zip(body.iter()) {
                     *s ^= mul(w, y);
                 }
@@ -247,7 +201,7 @@ pub fn recover(
         for ((x, f), poly) in inputs.iter_mut().zip(polys) {
             eof(f)?;
             let offset = PREFIX + (usize::from(*x) - 1) * FIELD;
-            let tag = poly.finish(&p);
+            let tag = poly.finish();
             valid &= bool::from(tag.as_slice().ct_eq(&public[offset..offset + FIELD]));
         }
         if !valid {

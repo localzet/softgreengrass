@@ -180,7 +180,8 @@ pub fn prepare_absolute(
     n: u64,
     entropy: Option<&Path>,
 ) -> io::Result<Header> {
-    let (p, _, t) = s.field().ok_or_else(invalid)?;
+    let kind = s.field().ok_or_else(invalid)?;
+    let t = kind.bytes();
     let h = fresh_header(s, b, n)?;
     let mut entropy = entropy.map(|p| regular(p, true)).transpose()?;
     let mut read = |buf: &mut [u8]| match entropy.as_mut() {
@@ -200,7 +201,7 @@ pub fn prepare_absolute(
                     // Both moduli have bit length one less than the next multiple of eight
                     // for 255, and seven fewer for 521.
                     field[0] &= if t == 66 { 1 } else { 127 };
-                    if num_bigint::BigUint::from_bytes_be(&field) < p {
+                    if kind.is_canonical(&field) {
                         break;
                     }
                 }
