@@ -159,10 +159,7 @@ pub fn wrap(context: &[u8; 64], public: &Public, body: &[u8]) -> Result<Packet, 
     let key = combine(&a[..], b.as_ref(), &t)?;
     packet.encrypted = Aes256GcmSiv::new_from_slice(&key[..])
         .map_err(|_| LabError)?
-        .encrypt(
-            (&[0; 12]).into(),
-            Payload { msg: body, aad: &t },
-        )
+        .encrypt((&[0; 12]).into(), Payload { msg: body, aad: &t })
         .map_err(|_| LabError)?;
     Ok(packet)
 }
