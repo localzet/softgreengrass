@@ -63,19 +63,19 @@ where
 pub(crate) fn rng(out: &mut [u8]) -> io::Result<()> {
     getrandom::getrandom(out).map_err(|_| io::Error::other("OS random generator failed"))
 }
-pub(crate) fn exact(f: &mut File, n: usize) -> io::Result<Zeroizing<Vec<u8>>> {
+pub(crate) fn exact(f: &mut impl Read, n: usize) -> io::Result<Zeroizing<Vec<u8>>> {
     let mut b = Zeroizing::new(vec![0; n]);
     f.read_exact(&mut b)?;
     Ok(b)
 }
-pub(crate) fn eof(f: &mut File) -> io::Result<()> {
+pub(crate) fn eof(f: &mut impl Read) -> io::Result<()> {
     if f.read(&mut [0u8; 1])? != 0 {
         Err(invalid())
     } else {
         Ok(())
     }
 }
-fn header(f: &mut File) -> io::Result<Header> {
+fn header(f: &mut impl Read) -> io::Result<Header> {
     crypto(Header::parse(&exact(f, 64)?))
 }
 pub(crate) fn key_header(f: &mut File) -> io::Result<Header> {
@@ -243,15 +243,16 @@ pub fn seal_prepared(src: &Path, dst: &Path, key: &Path, registry: &Path) -> io:
     staged(dst, |out| seal_data(&mut f, out, &mut k, &h))?;
     Ok(h)
 }
-fn open_data(
-    src: &mut File,
+pub(crate) fn open_data(
+    src: &mut impl Read,
+    src_len: u64,
     key: &mut File,
     mut out: Option<&mut File>,
     expected: Option<Suite>,
 ) -> io::Result<Header> {
     let h = header(src)?;
     if expected.is_some_and(|s| s != h.suite())
-        || src.metadata()?.len() != h.object_bytes()
+        || src_len != h.object_bytes()
         || key_header(key)? != h
     {
         return Err(invalid());
@@ -304,16 +305,20 @@ pub fn open_file(
 ) -> io::Result<Header> {
     let mut f = regular(src, false)?;
     let mut k = regular(key, true)?;
+    let len = f.metadata()?.len();
     let mut result = None;
     staged(dst, |out| {
-        result = Some(open_data(&mut f, &mut k, Some(out), expected)?);
+        result = Some(open_data(&mut f, len, &mut k, Some(out), expected)?);
         Ok(())
     })?;
     result.ok_or_else(invalid)
 }
 pub fn verify_file(src: &Path, key: &Path, expected: Option<Suite>) -> io::Result<Header> {
+    let mut f = regular(src, false)?;
+    let len = f.metadata()?.len();
     open_data(
-        &mut regular(src, false)?,
+        &mut f,
+        len,
         &mut regular(key, true)?,
         None,
         expected,

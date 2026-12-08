@@ -7,7 +7,9 @@ fn main() {
 #[cfg(unix)]
 mod cli {
     use clap::{Parser, Subcommand, ValueEnum};
-    use softgreengrass::{container::*, hybrid, multiverse, signatures, threshold, Suite};
+    use softgreengrass::{
+        container::*, hybrid, multiverse, signatures, threshold, version_guard, Suite,
+    };
     use std::{io, path::PathBuf};
     #[derive(Clone, Copy, ValueEnum)]
     enum Profile {
@@ -223,6 +225,42 @@ mod cli {
             #[arg(long)]
             os_random_demo: bool,
         },
+        VgInit {
+            #[arg(long)]
+            state: PathBuf,
+            #[arg(long)]
+            public: PathBuf,
+            #[arg(long)]
+            series: String,
+            #[arg(long)]
+            trusted_anchor: bool,
+        },
+        VgSign {
+            object: PathBuf,
+            #[arg(long)]
+            secret: PathBuf,
+            #[arg(long)]
+            series: String,
+            #[arg(long)]
+            previous: Option<PathBuf>,
+            #[arg(long)]
+            manifest: PathBuf,
+        },
+        VgAccept {
+            object: PathBuf,
+            #[arg(long)]
+            state: PathBuf,
+            #[arg(long)]
+            manifest: PathBuf,
+        },
+        VgOpen {
+            object: PathBuf,
+            output: PathBuf,
+            #[arg(long)]
+            state: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+        },
         AuthShares {
             #[arg(long = "share", required = true)]
             shares: Vec<PathBuf>,
@@ -261,6 +299,17 @@ mod cli {
             #[arg(long)]
             trusted_shares: bool,
         },
+    }
+    fn series_id(s: &str) -> io::Result<[u8; 32]> {
+        if s.len() != 64 || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(io::Error::other("Expected 64 hexadecimal digits"));
+        }
+        let mut id = [0; 32];
+        for (i, b) in id.iter_mut().enumerate() {
+            *b = u8::from_str_radix(&s[2 * i..2 * i + 2], 16)
+                .map_err(|_| io::Error::other("Invalid series identifier"))?;
+        }
+        Ok(id)
     }
     fn run() -> io::Result<()> {
         match Args::parse().command {
@@ -317,6 +366,49 @@ mod cli {
                     eprintln!("Warning: OS CSPRNG sharing is computational only.");
                 }
                 threshold::split(&key, &shares, threshold, entropy_file.as_deref())?;
+            }
+            Command::VgInit {
+                state,
+                public,
+                series,
+                trusted_anchor,
+            } => {
+                if !trusted_anchor {
+                    return Err(io::Error::other(
+                        "Authenticate the authority and series first",
+                    ));
+                }
+                version_guard::init(&state, &public, series_id(&series)?)?;
+            }
+            Command::VgSign {
+                object,
+                secret,
+                series,
+                previous,
+                manifest,
+            } => {
+                version_guard::sign(
+                    &object,
+                    &secret,
+                    series_id(&series)?,
+                    previous.as_deref(),
+                    &manifest,
+                )?;
+            }
+            Command::VgAccept {
+                object,
+                state,
+                manifest,
+            } => {
+                version_guard::accept(&state, &object, &manifest)?;
+            }
+            Command::VgOpen {
+                object,
+                output,
+                state,
+                key,
+            } => {
+                version_guard::open(&state, &object, &key, &output)?;
             }
             Command::AuthShares {
                 shares,
