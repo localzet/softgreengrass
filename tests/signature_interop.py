@@ -47,7 +47,7 @@ def main():
             assert len(sk) == 40 and sk[:8] == b"SGG4SSK1"
             assert len(sig) == 4635 and sig[:8] == b"SGG4SIG1"
             pub = mldsa.MLDSA87PublicKey.from_public_bytes(pk[8:])
-            priv = mldsa.MLDSA87PrivateKey.from_private_bytes(sk[8:])
+            priv = mldsa.MLDSA87PrivateKey.from_seed_bytes(sk[8:])
             assert priv.public_key().public_bytes_raw() == pk[8:]
             msg = manifest(obj, packet, pk)
             pub.verify(sig[8:], msg)
