@@ -38,7 +38,7 @@ jobs:
       - name: Python reference interoperability
         run: |
           python3 -m venv "$RUNNER_TEMP/sgg4-python"
-          "$RUNNER_TEMP/sgg4-python/bin/pip" install 'cryptography==47.0.0'
+          "$RUNNER_TEMP/sgg4-python/bin/pip" install 'cryptography==51.0.1'
           cargo +stable build --locked --release
           "$RUNNER_TEMP/sgg4-python/bin/python" tests/interop.py target/release/sgg4
           "$RUNNER_TEMP/sgg4-python/bin/python" tests/signature_interop.py target/release/sgg4
