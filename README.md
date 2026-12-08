@@ -1,5 +1,5 @@
 # SOFTGREENGRASS — SGG4 Rust
-Experimental implementation of six published SGG4 profiles and the FORTRESS-C and FORTRESS-SIV extensions. Not independently audited. Do not rely on this as the sole protection for sensitive data.
+Experimental implementation of six published SGG4 profiles and the FORTRESS-C, FORTRESS-SIV and FORTRESS-C-SIV extensions. Not independently audited. Do not rely on this as the sole protection for sensitive data.
 
 ## Build and verification
 ```sh
@@ -21,7 +21,7 @@ External entropy must be independent uniform secret bytes, never reused. OS rand
 
 ## Format
 
-See [the normative byte-layout description](docs/FORMAT.md). CI verifies all six published container digests and 24 bidirectional Python/Rust file cases (eight suites at all three block sizes). Rustfmt and Clippy are enforced.
+See [the normative byte-layout description](docs/FORMAT.md). CI verifies all six published container digests and 27 bidirectional Python/Rust file cases (nine suites at all three block sizes). Rustfmt and Clippy are enforced.
 
 ## FORTRESS-C (experimental)
 
@@ -30,3 +30,7 @@ Use `--suite fortress-c` for the new, separately identified committing-record pr
 ## FORTRESS-SIV (experimental)
 
 Use `--suite fortress-siv` for the deterministic inner SIV plus outer AES-256-GCM-SIV profile. See [the precise construction and misuse model](docs/FORTRESS-SIV.md). Do not intentionally reuse object keys or identifiers; deterministic equality leakage and primitive usage limits remain.
+
+## FORTRESS-C-SIV (experimental)
+
+Use `--suite fortress-c-siv` for the separately identified SIV plus complete-key and outer-record commitment profile. See [the security model](docs/FORTRESS-C-SIV.md). This is not a production recommendation; fresh object keys and identifiers remain required.

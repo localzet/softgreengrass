@@ -6,7 +6,7 @@ use std::{
 };
 #[test]
 fn all_profiles_and_fail_closed() {
-    for s in 1..=8 {
+    for s in 1..=9 {
         let suite = Suite::try_from(s).unwrap();
         let d = tempfile::tempdir().unwrap();
         let src = d.path().join("input");
