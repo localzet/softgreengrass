@@ -72,3 +72,7 @@ The trusted single local OTP ledger persists a marker named by the hex object id
 ## Verification
 
 The six published deterministic container SHA-512 digests are retained in tests/vectors.rs. tests/interop.py independently implements the record equations with Python cryptography and OpenSSL 3 KMAC, exercising both file-level directions across every supported block size. Test secrets are disposable and must never protect real data.
+
+## Optional key storage extension
+
+[ABSOLUTE-THRESHOLD](ABSOLUTE-THRESHOLD.md) splits the secret body of existing ABSOLUTE key envelopes into a separate share format. It does not change any suite or container encoding.

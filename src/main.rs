@@ -7,7 +7,7 @@ fn main() {
 #[cfg(unix)]
 mod cli {
     use clap::{Parser, Subcommand, ValueEnum};
-    use softgreengrass::{container::*, Suite};
+    use softgreengrass::{container::*, threshold, Suite};
     use std::{io, path::PathBuf};
     #[derive(Clone, Copy, ValueEnum)]
     enum Profile {
@@ -109,6 +109,30 @@ mod cli {
         Inspect {
             source: PathBuf,
         },
+        SplitAbsolute {
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long)]
+            threshold: u8,
+            #[arg(long = "share", required = true)]
+            shares: Vec<PathBuf>,
+            #[arg(
+                long,
+                conflicts_with = "os_random_demo",
+                required_unless_present = "os_random_demo"
+            )]
+            entropy_file: Option<PathBuf>,
+            #[arg(long)]
+            os_random_demo: bool,
+        },
+        RecoverAbsolute {
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long = "share", required = true)]
+            shares: Vec<PathBuf>,
+            #[arg(long)]
+            trusted_shares: bool,
+        },
     }
     fn run() -> io::Result<()> {
         match Args::parse().command {
@@ -153,6 +177,31 @@ mod cli {
             }
             Command::Verify { source, key, suite } => {
                 verify_file(&source, &key, suite.map(Into::into))?;
+            }
+            Command::SplitAbsolute {
+                key,
+                threshold,
+                shares,
+                entropy_file,
+                os_random_demo,
+            } => {
+                if os_random_demo {
+                    eprintln!("Warning: OS CSPRNG sharing is computational only.");
+                }
+                threshold::split(&key, &shares, threshold, entropy_file.as_deref())?;
+            }
+            Command::RecoverAbsolute {
+                key,
+                shares,
+                trusted_shares,
+            } => {
+                if !trusted_shares {
+                    return Err(io::Error::other("Recovery requires trusted, authenticated shares"));
+                }
+                let set = threshold::recover_trusted(&shares, &key)?;
+                if set.demo() {
+                    eprintln!("Warning: shares were marked as computational demo.");
+                }
             }
             Command::Inspect { source } => {
                 let h = inspect_file(&source)?;

@@ -10,7 +10,7 @@ use std::{
 use tempfile::NamedTempFile;
 use zeroize::Zeroizing;
 
-fn invalid() -> io::Error {
+pub(crate) fn invalid() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
         "invalid SGG4 input or authentication failure",
@@ -19,7 +19,7 @@ fn invalid() -> io::Error {
 fn crypto<T>(r: Result<T, crate::Error>) -> io::Result<T> {
     r.map_err(|_| invalid())
 }
-fn regular(p: &Path, secret: bool) -> io::Result<File> {
+pub(crate) fn regular(p: &Path, secret: bool) -> io::Result<File> {
     let f = OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_CLOEXEC)
@@ -30,12 +30,12 @@ fn regular(p: &Path, secret: bool) -> io::Result<File> {
     }
     Ok(f)
 }
-fn parent(p: &Path) -> &Path {
+pub(crate) fn parent(p: &Path) -> &Path {
     p.parent()
         .filter(|x| !x.as_os_str().is_empty())
         .unwrap_or(Path::new("."))
 }
-fn absent(p: &Path) -> io::Result<()> {
+pub(crate) fn absent(p: &Path) -> io::Result<()> {
     match fs::symlink_metadata(p) {
         Ok(_) => Err(io::Error::new(
             io::ErrorKind::AlreadyExists,
@@ -45,7 +45,7 @@ fn absent(p: &Path) -> io::Result<()> {
         Err(e) => Err(e),
     }
 }
-fn staged<F>(p: &Path, write: F) -> io::Result<()>
+pub(crate) fn staged<F>(p: &Path, write: F) -> io::Result<()>
 where
     F: FnOnce(&mut File) -> io::Result<()>,
 {
@@ -60,15 +60,15 @@ where
     File::open(parent(p))?.sync_all()?;
     Ok(())
 }
-fn rng(out: &mut [u8]) -> io::Result<()> {
+pub(crate) fn rng(out: &mut [u8]) -> io::Result<()> {
     getrandom::getrandom(out).map_err(|_| io::Error::other("OS random generator failed"))
 }
-fn exact(f: &mut File, n: usize) -> io::Result<Zeroizing<Vec<u8>>> {
+pub(crate) fn exact(f: &mut File, n: usize) -> io::Result<Zeroizing<Vec<u8>>> {
     let mut b = Zeroizing::new(vec![0; n]);
     f.read_exact(&mut b)?;
     Ok(b)
 }
-fn eof(f: &mut File) -> io::Result<()> {
+pub(crate) fn eof(f: &mut File) -> io::Result<()> {
     if f.read(&mut [0u8; 1])? != 0 {
         Err(invalid())
     } else {
@@ -78,7 +78,7 @@ fn eof(f: &mut File) -> io::Result<()> {
 fn header(f: &mut File) -> io::Result<Header> {
     crypto(Header::parse(&exact(f, 64)?))
 }
-fn key_header(f: &mut File) -> io::Result<Header> {
+pub(crate) fn key_header(f: &mut File) -> io::Result<Header> {
     let p = exact(f, 72)?;
     let h = crypto(Header::parse(&p[8..]))?;
     crypto(h.validate_envelope_prefix(&p, f.metadata()?.len()))?;
@@ -92,7 +92,7 @@ fn fresh_header(s: Suite, b: usize, n: u64) -> io::Result<Header> {
     rng(&mut id)?;
     crypto(Header::new(s, b, n, id))
 }
-fn prefix(f: &mut File, h: &Header) -> io::Result<()> {
+pub(crate) fn prefix(f: &mut File, h: &Header) -> io::Result<()> {
     f.write_all(b"SGG4KEY1")?;
     f.write_all(h.bytes())
 }
