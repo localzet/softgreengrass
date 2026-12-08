@@ -7,7 +7,7 @@ fn main() {
 #[cfg(unix)]
 mod cli {
     use clap::{Parser, Subcommand, ValueEnum};
-    use softgreengrass::{container::*, hybrid, multiverse, threshold, Suite};
+    use softgreengrass::{container::*, hybrid, multiverse, signatures, threshold, Suite};
     use std::{io, path::PathBuf};
     #[derive(Clone, Copy, ValueEnum)]
     enum Profile {
@@ -166,6 +166,47 @@ mod cli {
             #[arg(long)]
             key: PathBuf,
         },
+        SigKeygen {
+            #[arg(long)]
+            secret: PathBuf,
+            #[arg(long)]
+            public: PathBuf,
+        },
+        SigSign {
+            object: PathBuf,
+            #[arg(long)]
+            packet: PathBuf,
+            #[arg(long)]
+            secret: PathBuf,
+            #[arg(long)]
+            signature: PathBuf,
+        },
+        SigVerify {
+            object: PathBuf,
+            #[arg(long)]
+            packet: PathBuf,
+            #[arg(long)]
+            signature: PathBuf,
+            #[arg(long)]
+            sender_public: PathBuf,
+            #[arg(long)]
+            trusted_sender: bool,
+        },
+        PqUnwrapSigned {
+            object: PathBuf,
+            #[arg(long)]
+            packet: PathBuf,
+            #[arg(long)]
+            signature: PathBuf,
+            #[arg(long)]
+            sender_public: PathBuf,
+            #[arg(long)]
+            trusted_sender: bool,
+            #[arg(long)]
+            secret: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+        },
         SplitAbsolute {
             #[arg(long)]
             key: PathBuf,
@@ -261,6 +302,46 @@ mod cli {
                 if set.demo() {
                     eprintln!("Warning: shares were marked as computational demo.");
                 }
+            }
+            Command::SigKeygen { secret, public } => signatures::keygen(&secret, &public)?,
+            Command::SigSign {
+                object,
+                packet,
+                secret,
+                signature,
+            } => signatures::sign(&object, &packet, &secret, &signature)?,
+            Command::SigVerify {
+                object,
+                packet,
+                signature,
+                sender_public,
+                trusted_sender,
+            } => {
+                if !trusted_sender {
+                    return Err(io::Error::other("Authenticate sender public key first"));
+                }
+                signatures::verify(&object, &packet, &signature, &sender_public)?;
+            }
+            Command::PqUnwrapSigned {
+                object,
+                packet,
+                signature,
+                sender_public,
+                trusted_sender,
+                secret,
+                key,
+            } => {
+                if !trusted_sender {
+                    return Err(io::Error::other("Authenticate sender public key first"));
+                }
+                signatures::unwrap_signed(
+                    &object,
+                    &packet,
+                    &signature,
+                    &sender_public,
+                    &secret,
+                    &key,
+                )?;
             }
             Command::PqKeygen { secret, public } => hybrid::keygen(&secret, &public)?,
             Command::PqWrap {

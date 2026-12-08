@@ -19,6 +19,7 @@ num-bigint = "0.4"
 subtle = "2.6"
 zeroize = { version = "1.8", features = ["alloc"] }
 
+ml-dsa = { version = "=0.1.2", features = ["zeroize"] }
 ml-kem = { version = "=0.3.4", features = ["getrandom", "zeroize"] }
 x25519-dalek = { version = "=2.0.1", features = ["static_secrets", "zeroize"] }
 unicode-normalization = "=0.1.25"

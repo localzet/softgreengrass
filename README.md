@@ -46,3 +46,7 @@ ML-KEM-1024 plus X25519 recipient key transport for computational SGG4 envelopes
 ## MULTIVERSE / SGG3-PQ-1 (experimental)
 
 Static multiple-interpretation containers in the separate SGG3 format from the original article. Use `mv-seal`, `mv-open`, `mv-verify` and `mv-inspect`. See [the format and scope](docs/MULTIVERSE.md). Only selected-slot integrity, conditional static occupancy hiding, and trusted local file operations; no coercion or multi-snapshot guarantee.
+
+## PQ-SIGNATURES v1 (experimental)
+
+Detached ML-DSA-87 sender authentication for a computational SGG4 object and its HYBRID-PQ v1 packet. Use `sig-keygen`, `sig-sign`, `sig-verify`, and `pq-unwrap-signed`. See [format and threat model](docs/PQ-SIGNATURES.md). Independently trust the sender public key and keep the object immutable through subsequent decryption. No replay or certificate infrastructure.
