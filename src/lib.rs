@@ -350,3 +350,5 @@ mod siv;
 pub mod container;
 #[cfg(unix)]
 pub mod threshold;
+#[cfg(unix)]
+pub mod hybrid;
