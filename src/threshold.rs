@@ -177,7 +177,10 @@ pub fn split(
         demo: random.is_none(),
     };
     let degree = usize::from(threshold - 1);
-    let needed = set.body_bytes().checked_mul(degree as u64).ok_or_else(invalid)?;
+    let needed = set
+        .body_bytes()
+        .checked_mul(degree as u64)
+        .ok_or_else(invalid)?;
     if let Some(ref f) = random {
         if f.metadata()?.len() != needed {
             return Err(invalid());
@@ -186,7 +189,8 @@ pub fn split(
     let mut outputs = Vec::with_capacity(count);
     for (i, path) in destinations.iter().enumerate() {
         let mut f = NamedTempFile::new_in(parent(path))?;
-        f.as_file().set_permissions(fs::Permissions::from_mode(0o600))?;
+        f.as_file()
+            .set_permissions(fs::Permissions::from_mode(0o600))?;
         f.write_all(&set.encode((i + 1) as u8))?;
         outputs.push(f);
     }
