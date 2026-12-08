@@ -66,3 +66,7 @@ Independent bounded volatile Rust API (`oram::Oram`, `BucketStore`, `MemoryStore
 ## Fixed-width ABSOLUTE fields
 
 Both prime-field tag engines and share authentication now use fixed-width arithmetic; BigUint is a development-only reference. See [derivation and validation](docs/FIXED-FIELD.md). Machine-level constant-time certification remains pending.
+
+## Security testing
+
+Deterministic mutation regressions plus isolated coverage-guided fuzz targets for headers, records, HYBRID-PQ and ORAM. See [fuzzing instructions](docs/FUZZING.md). No production security certification.

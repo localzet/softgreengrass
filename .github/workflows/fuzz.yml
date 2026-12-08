@@ -1,0 +1,69 @@
+name: Security fuzzing
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'fuzz/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/fuzz.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'fuzz/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/fuzz.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch and verify exact event commit
+        shell: bash
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          case "${#GITHUB_SHA}" in
+            40) format=sha1 ;;
+            64) format=sha256 ;;
+            *) echo "Unexpected commit identifier length"; exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          auth="$(printf 'x-access-token:%s' "$GH_READ_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.extraHeader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_REF"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse --show-object-format)" = "$format"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Resolve fuzz lockfile (branch bootstrap only)
+        run: |
+          cp Cargo.lock fuzz/Cargo.lock
+          cargo +stable metadata --manifest-path fuzz/Cargo.toml --format-version 1 > /dev/null
+          echo '--- BEGIN FUZZ LOCK ---'
+          cat fuzz/Cargo.lock
+          echo '--- END FUZZ LOCK ---'
+      - name: Install fuzz toolchain
+        run: |
+          rustup toolchain install nightly --profile minimal
+          cargo +stable install cargo-fuzz --version 0.13.2 --locked
+      - name: Run bounded ASan coverage-guided targets
+        shell: bash
+        run: |
+          cargo +nightly metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > /dev/null
+          python3 fuzz/seed_corpus.py
+          for target in headers records hybrid oram; do
+            cargo +nightly fuzz run "$target" -- -runs=1000 -max_len=8192 -timeout=20 -rss_limit_mb=2048
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fuzz-inputs
+          path: |
+            fuzz/artifacts
+            fuzz/corpus
+          if-no-files-found: ignore

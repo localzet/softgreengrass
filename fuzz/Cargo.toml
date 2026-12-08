@@ -1,0 +1,44 @@
+[package]
+name = "softgreengrass-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+softgreengrass = { path = ".." }
+tempfile = "3"
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "headers"
+path = "fuzz_targets/headers.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "records"
+path = "fuzz_targets/records.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "hybrid"
+path = "fuzz_targets/hybrid.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "oram"
+path = "fuzz_targets/oram.rs"
+test = false
+doc = false
+bench = false
