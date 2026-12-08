@@ -54,3 +54,34 @@ channel rather than a public issue.
 References:
 - https://opensource.org/osd
 - https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields
+
+## Automated evidence inventory
+
+The independent license-inventory workflow uses pinned Cargo 1.100.1 and
+`cargo metadata --locked` for core, fuzz and HQC. It collects resolved
+package identities, declared license expressions and license-file fields,
+upstream root license/notice files and LICENSES directory entries as exact
+bytes with SHA-256, missing/unsafe-file flags, and lock hashes. Core target
+views use Cargo's filter-platform output for the three intended target
+triples, from one Linux host. The unfiltered resolved graph is conservative
+evidence including development/build dependencies, not a list of linked
+binary components. Lock-only optional packages are separately reported.
+No license alternatives are automatically selected; all entries remain
+pending manual review. A green workflow means evidence collection succeeded,
+not legal compatibility or clearance. Source header notices, embedded code,
+native/toolchain/runtime components, host-specific build dependencies and
+other redistributed materials may need separate review. Do not treat
+collected candidate notice files as a complete final NOTICE distribution.
+
+The evidence artifact is tied to the exact source SHA. No third-party
+license terms are overwritten by the proposed SGG-RL. A human reviewer must
+resolve flagged declarations, select lawful SPDX alternatives where
+applicable, identify binary redistribution obligations and approve a
+complete notice bundle before public release.
+
+Run locally from the root with Rust 1.100.1 and Python >=3.11:
+
+```sh
+python3 verification/test_license_inventory.py
+python3 verification/license_inventory.py --out license-evidence
+```
