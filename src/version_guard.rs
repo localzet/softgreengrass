@@ -267,3 +267,14 @@ pub fn open(state: &Path, object: &Path, key: &Path, output: &Path) -> io::Resul
     })?;
     Ok(revision(m))
 }
+
+/// Inspect the trusted current head (zero means no accepted revision yet).
+pub fn current(state: &Path) -> io::Result<u64> {
+    let _lock = lock_state(state)?;
+    let s = head(state)?;
+    Ok(if s.len() == ANCHOR {
+        0
+    } else {
+        revision(&s[ANCHOR..])
+    })
+}

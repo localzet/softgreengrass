@@ -117,3 +117,74 @@ fn concurrent_successors_and_trusted_anchor() {
     seal_prepared(&p.join("a.input"), &otp_obj, &otp, &registry).unwrap();
     assert!(vg::sign(&otp_obj, &sk, series, None, &p.join("otp.vg")).is_err());
 }
+
+#[test]
+fn cli_guard_workflow_and_wrong_authority() {
+    use std::process::Command;
+
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path();
+    let series = "42".repeat(32);
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_sgg4"))
+            .current_dir(p)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    fs::write(p.join("input"), b"version guard").unwrap();
+    assert!(run(&[
+        "seal",
+        "input",
+        "object",
+        "--suite",
+        "core-siv",
+        "--key",
+        "key",
+        "--block",
+        "4096",
+    ])
+    .status
+    .success());
+    signatures::keygen(&p.join("sk"), &p.join("pk")).unwrap();
+    signatures::keygen(&p.join("other.sk"), &p.join("other.pk")).unwrap();
+    let init = [
+        "vg-init", "--state", "guard", "--public", "pk", "--series", &series,
+    ];
+    assert!(!run(&init).status.success());
+    assert!(!p.join("guard").exists());
+    let mut trusted = init.to_vec();
+    trusted.push("--trusted-anchor");
+    assert!(run(&trusted).status.success());
+    assert_eq!(vg::current(&p.join("guard")).unwrap(), 0);
+    vg::sign(
+        &p.join("object"),
+        &p.join("other.sk"),
+        [0x42; 32],
+        None,
+        &p.join("wrong.vg"),
+    )
+    .unwrap();
+    assert!(vg::accept(&p.join("guard"), &p.join("object"), &p.join("wrong.vg")).is_err());
+    let result = run(&[
+        "vg-sign",
+        "object",
+        "--secret",
+        "sk",
+        "--series",
+        &series,
+        "--manifest",
+        "manifest",
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    let result = run(&[
+        "vg-accept", "object", "--state", "guard", "--manifest", "manifest",
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    let result = run(&["vg-status", "--state", "guard"]);
+    assert!(result.status.success());
+    assert_eq!(result.stdout, b"revision=1\n");
+    let result = run(&["vg-open", "object", "out", "--state", "guard", "--key", "key"]);
+    assert!(result.status.success(), "{result:?}");
+    assert_eq!(fs::read(p.join("out")).unwrap(), b"version guard");
+}

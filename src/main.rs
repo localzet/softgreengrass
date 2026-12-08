@@ -253,6 +253,10 @@ mod cli {
             #[arg(long)]
             manifest: PathBuf,
         },
+        VgStatus {
+            #[arg(long)]
+            state: PathBuf,
+        },
         VgOpen {
             object: PathBuf,
             output: PathBuf,
@@ -401,6 +405,10 @@ mod cli {
                 manifest,
             } => {
                 version_guard::accept(&state, &object, &manifest)?;
+            }
+            Command::VgStatus { state } => {
+                println!("revision={}", version_guard::current(&state)?);
+                return Ok(());
             }
             Command::VgOpen {
                 object,
