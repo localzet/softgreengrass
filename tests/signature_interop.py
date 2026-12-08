@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 
-from cryptography.hazmat.primitives.asymmetric import mldsa
+from cryptography.hazmat.primitives.asymmetric import mldsa, x25519
 
 PROFILES = (
     "core-siv", "core-stream", "fortress-2", "fortress-3",
@@ -33,6 +33,10 @@ def main():
             run(binary, root, "seal", "input", "object", "--suite", suite,
                 "--key", "key", "--block", "4096")
             run(binary, root, "pq-keygen", "--secret", "recipient.sk", "--public", "recipient.pk")
+            recipient_secret = (root / "recipient.sk").read_bytes()
+            recipient_public = (root / "recipient.pk").read_bytes()
+            xkey = x25519.X25519PrivateKey.from_private_bytes(recipient_secret[72:104])
+            assert xkey.public_key().public_bytes_raw() == recipient_public[1576:1608]
             run(binary, root, "pq-wrap", "--key", "key", "--public", "recipient.pk",
                 "--output", "packet", "--trusted-recipient")
             run(binary, root, "sig-keygen", "--secret", "sender.sk", "--public", "sender.pk")

@@ -28,3 +28,5 @@ Initial formal model checks cover arithmetic lemmas, GF interpolation and abstra
 The `pq-open-signed` API closes the split verification/use gap for published plaintext by checking the authenticated snapshot digest again over the exact decrypted input stream. No intermediate key file. The legacy `pq-unwrap-signed` followed by ordinary `open` still requires immutable objects. No replay prevention or hostile-directory protection.
 
 Internal review findings and outstanding release blockers: [INTERNAL-REVIEW.md](docs/INTERNAL-REVIEW.md). Dependency advisory CI does not replace independent code review. FORTRESS owned stream buffers now use Zeroizing; no full erasure or constant-time certification.
+
+[Release gates and profile matrix](docs/RELEASE-GATES.md) distinguish research prerelease from production acceptance. No stable 1.0 claim; external review is not yet available.

@@ -49,7 +49,7 @@ Static multiple-interpretation containers in the separate SGG3 format from the o
 
 ## PQ-SIGNATURES v1 (experimental)
 
-Detached ML-DSA-87 sender authentication for a computational SGG4 object and its HYBRID-PQ v1 packet. Use `sig-keygen`, `sig-sign`, `sig-verify`, and `pq-unwrap-signed`. See [format and threat model](docs/PQ-SIGNATURES.md). Independently trust the sender public key and keep the object immutable through subsequent decryption. No replay or certificate infrastructure.
+Detached ML-DSA-87 sender authentication for a computational SGG4 object and its HYBRID-PQ v1 packet. Use `sig-keygen`, `sig-sign`, `sig-verify`, and preferably `pq-open-signed`. See [format and threat model](docs/PQ-SIGNATURES.md). Independently authenticate the sender public key. If using the legacy split `pq-unwrap-signed` and `open` workflow, keep the object immutable through subsequent decryption. No replay or certificate infrastructure.
 
 ## Authenticated threshold recovery (experimental)
 
@@ -76,3 +76,7 @@ Deterministic mutation regressions plus isolated coverage-guided fuzz targets fo
 Separate SMT and exhaustive finite-field verification in `verification/`; see [scope and correspondence](docs/FORMAL-MODELS.md). Not full Rust refinement, cryptographic proof or audit.
 
 Use `pq-open-signed` for authenticated direct decryption without exporting a content key. It checks sender before decapsulation and rechecks the signed digest of the bytes actually decrypted.
+
+## Release readiness
+
+See [profile guarantees and release gates](docs/RELEASE-GATES.md) and [internal security review](docs/INTERNAL-REVIEW.md). No production 1.0 or audit claim.
