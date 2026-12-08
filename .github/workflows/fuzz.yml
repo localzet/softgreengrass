@@ -40,13 +40,6 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse --show-object-format)" = "$format"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Resolve fuzz lockfile (branch bootstrap only)
-        run: |
-          cp Cargo.lock fuzz/Cargo.lock
-          cargo +stable metadata --manifest-path fuzz/Cargo.toml --format-version 1 > /dev/null
-          echo '--- BEGIN FUZZ LOCK ---'
-          cat fuzz/Cargo.lock
-          echo '--- END FUZZ LOCK ---'
       - name: Install fuzz toolchain
         run: |
           rustup toolchain install nightly --profile minimal
@@ -59,6 +52,7 @@ jobs:
           for target in headers records hybrid oram files; do
             cargo +nightly fuzz run "$target" -- -runs=1000 -max_len=8192 -timeout=20 -rss_limit_mb=2048
           done
+          git diff --exit-code -- fuzz/Cargo.lock
       - uses: actions/upload-artifact@v4
         if: always()
         with:
