@@ -20,3 +20,5 @@ VERSION-GUARD v1 requires a trusted signer, authenticated series and non-rollbac
 Path ORAM laboratory provides a bounded volatile trusted-client prototype, with fixed bucket I/O for successful accesses and per-bucket AEAD freshness checks. No persistent recovery, recursive map, active-adversary privacy, local timing/trace hiding or quantum proof. Any internal or backend failure permanently poisons the client. Geometry, count, timing and failures remain visible. No production deployment claim.
 
 Fixed-field revision removes BigUint from production ABSOLUTE and threshold-authentication arithmetic, retaining it only as a test oracle. Fixed-loop Rust source and zeroized scratch are limited hardening measures, not constant-time or secure-erasure certification. Rejection sampling remains variable length; compiler/architecture audit and timing experiments remain necessary.
+
+Bounded fuzzing and sanitizer smoke campaigns supplement existing tests. No proof of security, exhaustive coverage, timing/side-channel assurance or audit; dedicated fuzz targets for remaining file formats and long campaigns are pending.
