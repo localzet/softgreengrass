@@ -34,3 +34,7 @@ Use `--suite fortress-siv` for the deterministic inner SIV plus outer AES-256-GC
 ## FORTRESS-C-SIV (experimental)
 
 Use `--suite fortress-c-siv` for the separately identified SIV plus complete-key and outer-record commitment profile. See [the security model](docs/FORTRESS-C-SIV.md). This is not a production recommendation; fresh object keys and identifiers remain required.
+
+## ABSOLUTE-THRESHOLD (experimental key storage)
+
+Split an ABSOLUTE key envelope using `split-absolute`, then recover from exactly t trusted shares with `recover-absolute --trusted-shares`. See [the format and proof](docs/ABSOLUTE-THRESHOLD.md). Separate fresh uniform coefficient entropy is required for information-theoretic sharing; no authentication or distributed ledger is provided. Original and recovered keys must remain secret.
