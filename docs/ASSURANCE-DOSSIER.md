@@ -1,7 +1,7 @@
 # Security Assurance Dossier (internal evidence, not independent audit)
 
 The machine-readable claim map in verification/assurance_claims.json links
-18 claims to implementation, specification, tests and model files. It covers
+19 claims to implementation, specification, tests and model files. It covers
 all nine SGG4 suites and seven CBOM extensions; isolated HQC is explicitly
 outside the shipped binary. Each claim has an evidence classification,
 assumptions and limitations. The ten open risks have exit criteria, not
@@ -66,3 +66,5 @@ Do not transmit real keys or private data. The auditor can report
 findings independently under the proposed research license once adopted.
 No publication, license adoption, independent audit or stable release is
 performed by generating this dossier.
+
+Quantitative accounting is linked as SAD-19; see SECURITY-BOUNDS.md. Its arithmetic verification does not close composition risk R-01.

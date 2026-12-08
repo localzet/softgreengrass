@@ -282,6 +282,21 @@
         "docs/ARTIFACT-PROVENANCE.md"
       ],
       "limits": "Checksums alone are not authentication; no attestation issued, no legal clearance, no actual linker inventory."
+    },
+    {
+      "id": "SAD-19",
+      "assets": [],
+      "kind": "model-checked",
+      "claim": "Exact rational and integer accounting for restricted ideal substitution, switching, collision and tag-guessing terms and permitted encryption geometry.",
+      "assumptions": "The explicit classical ideal games in SECURITY-BOUNDS.md, independent uniform secrets and fresh contexts; no actual entropy quality or real primitive advantage inferred.",
+      "paths": [
+        "verification/security_bounds.py",
+        "verification/test_security_bounds.py",
+        "docs/SECURITY-BOUNDS.md",
+        "src/lib.rs",
+        "src/share_auth.rs"
+      ],
+      "limits": "Arithmetic checks are not complete reductions, real AEAD bounds, recommended usage limits, or quantum security levels. Real primitive and multi-user terms remain open."
     }
   ],
   "risks": [

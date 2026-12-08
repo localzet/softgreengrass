@@ -99,3 +99,5 @@ The candidate version is `1.0.0-rc.1` (not a published tag). `sgg4 --version` re
 [Artifact verification and optional build provenance](docs/ARTIFACT-PROVENANCE.md): validate archive structure, expected commit/target and checksums, then require GitHub signed provenance before executing a distributed candidate. No automatic public release.
 
 [Security Assurance Dossier](docs/ASSURANCE-DOSSIER.md): exact-source claim and risk index, CI evidence and reviewer checklist; internal evidence only, not an independent audit.
+
+[Quantitative security accounting](docs/SECURITY-BOUNDS.md): exact rational ideal terms and per-key encryption counts; no concrete security level or production usage claim.
