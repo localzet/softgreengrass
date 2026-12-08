@@ -6,6 +6,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 from verify_candidate import verify, VERSION, STATUS, REQUIRED
 
 COMMIT = "12" * 32
@@ -101,6 +102,13 @@ class ArchiveTests(unittest.TestCase):
         self.pack()
         with self.assertRaises(ValueError):
             self.verify()
+
+    def test_decompressed_limit(self):
+        self.files["docs/large.md"] = bytes(20000)
+        self.pack()
+        with patch("verify_candidate.LIMIT", 16384):
+            with self.assertRaisesRegex(ValueError, "decompressed archive size"):
+                self.verify()
 
     def test_duplicate_json_key(self):
         self.files["BUILD.json"] = b'{"commit":"x","commit":"y"}'

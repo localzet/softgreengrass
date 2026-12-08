@@ -1,6 +1,8 @@
 """Read-only, bounded research archive inspection. Checksums are NOT provenance."""
 import argparse
+import gzip
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -32,19 +34,25 @@ def verify(archive, commit, target, source_tree=None):
     require(target in TARGETS, "unsupported candidate target")
     base = f"softgreengrass-{VERSION}-research-{target}-{commit[:12]}"
     require(archive.name == base + ".tar.gz", "archive name does not bind expected target and commit")
-    require(0 < archive.stat().st_size <= LIMIT, "compressed archive size out of bounds")
-    compressed = archive.read_bytes()
+    with archive.open("rb") as f:
+        compressed = f.read(LIMIT + 1)
+    require(0 < len(compressed) <= LIMIT, "compressed archive size out of bounds")
     for algorithm in ("sha256", "sha512"):
         side = archive.with_name(base + "." + algorithm)
-        require(side.stat().st_size <= 1024, "oversized checksum sidecar")
-        require(side.read_text() == f"{sha(compressed, algorithm)}  {archive.name}\n",
+        with side.open("rb") as f:
+            checksum = f.read(1025)
+        require(len(checksum) <= 1024, "oversized checksum sidecar")
+        require(checksum == f"{sha(compressed, algorithm)}  {archive.name}\n".encode(),
                 "archive checksum mismatch: " + algorithm)
 
-    # Read the same compressed snapshot checked above; do not extract paths or run code.
-    import io
+    # Bound the entire decompressed stream, including tar metadata and padding,
+    # before passing it to tarfile. No path extraction or executable invocation.
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as gz:
+        plain = gz.read(LIMIT + 1)
+    require(len(plain) <= LIMIT, "decompressed archive size exceeds limit")
     contents = {}
     total = 0
-    with tarfile.open(fileobj=io.BytesIO(compressed), mode="r|gz") as tar:
+    with tarfile.open(fileobj=io.BytesIO(plain), mode="r:") as tar:
         for member in tar:
             require(member.isfile() and not member.issparse(), "nonregular member")
             prefix = base + "/"
@@ -63,6 +71,7 @@ def verify(archive, commit, target, source_tree=None):
     require(REQUIRED <= contents.keys(), "missing required package files")
     require(len(contents["BUILD.json"]) <= 16384, "oversized BUILD.json")
     metadata = json.loads(contents["BUILD.json"], object_pairs_hook=unique_object)
+    require(isinstance(metadata, dict), "BUILD.json must be an object")
     require(metadata.get("version") == VERSION and metadata.get("status") == STATUS,
             "unexpected version/status")
     require(metadata.get("commit") == commit and metadata.get("target") == target,
