@@ -16,9 +16,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCMSIV, ChaCha20Poly1
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.cmac import CMAC
 
-PROFILES = {1:"core-siv",2:"fortress-2",3:"absolute-521",4:"fortress-3",5:"core-stream",6:"absolute-255",7:"fortress-c"}
-TAG = {1:16,2:128,3:66,4:144,5:16,6:32,7:272}
-KEY = {1:32,2:256,4:320,5:32,7:320}
+PROFILES = {1:"core-siv",2:"fortress-2",3:"absolute-521",4:"fortress-3",5:"core-stream",6:"absolute-255",7:"fortress-c",8:"fortress-siv"}
+TAG = {1:16,2:128,3:66,4:144,5:16,6:32,7:272,8:80}
+KEY = {1:32,2:256,4:320,5:32,7:320,8:288}
 FIELDS = {3:(2**521-1,64,66),6:(2**255-19,31,32)}
 def be(n,w): return n.to_bytes(w,"big")
 def xor(a,b):
@@ -61,8 +61,19 @@ def absolute_tag(s,k,r,c):
     for i in range(0,len(x),w):
         v=(v+int.from_bytes(x[i:i+w].ljust(w,b"\0"),"big"))*a%p
     return be((v+z)%p,t)
+def synthetic(r,m,k):
+    x=b"\x10"+r+m
+    return xor(kmac(k[:64],x,64),hm(k[64:128],x))
+def siv_stream(r,s,m,k):
+    b=len(m)
+    x=b"".join(kmac(k[128:192],b"\x11"+r+s+be(i,4),4096) for i in range(b//4096))
+    y=b"".join(hm(k[192:256],b"\x12"+r+s+be(i,4)) for i in range(b//64))
+    return xor(xor(m,x),y)
 def record(s,h,j,m,k):
     r=h+be(j,8); nonce=bytes(4)+be(j,8)
+    if s==8:
+        v=synthetic(r,m,k)
+        return AESGCMSIV(k[256:288]).encrypt(nonce,siv_stream(r,v,m,k)+v,r)
     if s in (1,5):
         return (AESGCMSIV if s==1 else ChaCha20Poly1305)(k).encrypt(nonce,m,r)
     if s in (2,4,7):
@@ -70,6 +81,12 @@ def record(s,h,j,m,k):
     c=xor(m,k[:len(m)]); return c+absolute_tag(s,k,r,c)
 def decrypt(s,h,j,rec,k):
     r=h+be(j,8); nonce=bytes(4)+be(j,8); c,t=rec[:-TAG[s]],rec[-TAG[s]:]
+    if s==8:
+        inner=AESGCMSIV(k[256:288]).decrypt(nonce,rec,r)
+        c,v=inner[:-64],inner[-64:]
+        m=siv_stream(r,v,c,k)
+        if not hmac.compare_digest(synthetic(r,m,k),v): raise ValueError("inner authentication")
+        return m
     if s in (1,5):
         return (AESGCMSIV if s==1 else ChaCha20Poly1305)(k).decrypt(nonce,rec,r)
     expected=tags(s,k,r,c) if s in (2,4,7) else absolute_tag(s,k,r,c)
@@ -180,6 +197,24 @@ def main():
                         modified=bytearray(obj); modified[64+b+offset]^=1
                         (root/"commit-bad.sgg").write_bytes(modified)
                         run(binary,root,"verify","commit-bad.sgg","--key","python.key",ok=False)
+                if s==8:
+                    for offset in (0,64,128,192,256):
+                        modified=bytearray(env); modified[72+offset]^=1
+                        name=f"siv-component-{offset}.key"
+                        write_secret(root/name,modified)
+                        run(binary,root,"verify","python.sgg","--key",name,ok=False)
+                    # Valid outer AEAD, invalid inner authentication.
+                    r=h+be(n,8); nonce=bytes(4)+be(n,8)
+                    outer=AESGCMSIV(ks[n][256:288])
+                    inner=bytearray(outer.decrypt(nonce,obj[-z:],r)); inner[0]^=1
+                    (root/"bad-inner.sgg").write_bytes(obj[:-z]+outer.encrypt(nonce,inner,r))
+                    run(binary,root,"open","bad-inner.sgg","bad-inner-out","--key","python.key",ok=False)
+                    assert not (root/"bad-inner-out").exists()
+                    # Reuse the same context and key ONLY in disposable lab fixtures.
+                    m1=bytes(b); m2=b"\x01"+bytes(b-1)
+                    a=record(s,h,n,m1,ks[n]); d=record(s,h,n,m2,ks[n])
+                    assert a==record(s,h,n,m1,ks[n])
+                    assert a!=d and xor(a[:b],d[:b])!=xor(m1,m2)
                 count+=1
                 print(f"{profile} {b}: bidirectional interop OK",flush=True)
     print(f"{count} bidirectional cases passed")
