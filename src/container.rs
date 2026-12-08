@@ -316,13 +316,7 @@ pub fn open_file(
 pub fn verify_file(src: &Path, key: &Path, expected: Option<Suite>) -> io::Result<Header> {
     let mut f = regular(src, false)?;
     let len = f.metadata()?.len();
-    open_data(
-        &mut f,
-        len,
-        &mut regular(key, true)?,
-        None,
-        expected,
-    )
+    open_data(&mut f, len, &mut regular(key, true)?, None, expected)
 }
 /// Structural inspection only, never authenticated.
 pub fn inspect_file(src: &Path) -> io::Result<Header> {

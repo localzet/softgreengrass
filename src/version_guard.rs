@@ -140,7 +140,9 @@ pub fn sign(
     body.extend_from_slice(&h.object_bytes().to_be_bytes());
     body.extend_from_slice(h.bytes());
     body.extend_from_slice(&d);
-    let sig: Signature<MlDsa87> = sk.try_sign(&transcript(&pk, &body)).map_err(|_| invalid())?;
+    let sig: Signature<MlDsa87> = sk
+        .try_sign(&transcript(&pk, &body))
+        .map_err(|_| invalid())?;
     staged(output, |out| {
         out.write_all(&body)?;
         out.write_all(&sig.encode())
