@@ -47,6 +47,7 @@ jobs:
           "$RUNNER_TEMP/sgg4-python/bin/pip" install 'cryptography==47.0.0'
           cargo +stable build --locked --release
           "$RUNNER_TEMP/sgg4-python/bin/python" tests/interop.py target/release/sgg4
+          "$RUNNER_TEMP/sgg4-python/bin/python" tests/signature_interop.py target/release/sgg4
       - uses: actions/upload-artifact@v4
         with:
           name: dependency-lockfile
