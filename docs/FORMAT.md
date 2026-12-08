@@ -25,8 +25,9 @@ The suite, geometry and identifier are public. The identifier must be fresh when
 | 5 | CORE-STREAM | 32 | 16 |
 | 6 | ABSOLUTE-255 | per-record | 32 |
 | 7 | FORTRESS-C (experimental extension) | 320 | 272 |
+| 8 | FORTRESS-SIV (experimental extension) | 288 | 80 |
 
-The object is exactly H || R_0 || ... || R_N. Each record is B ciphertext bytes followed by its fixed-size tag. Total bytes = 64 + (N+1)*(B+tag_bytes). Plaintext capacity = B*N. Metadata record zero is u64(payload_length) followed by B-8 zero bytes. Data records 1 through N contain the payload followed by zero padding. Authenticate all records, check canonical padding and bounds, and reject trailing bytes before publishing the output.
+The object is exactly H || R_0 || ... || R_N. For suites 1–7 each record is B ciphertext bytes followed by its fixed-size tag. Suite 8 instead uses B+64 outer ciphertext bytes followed by a 16-byte outer tag; the 80-byte table entry is total record overhead, not a single 640-bit MAC. Total bytes = 64 + (N+1)*(B+tag_bytes). Plaintext capacity = B*N. Metadata record zero is u64(payload_length) followed by B-8 zero bytes. Data records 1 through N contain the payload followed by zero padding. Authenticate all records, check canonical padding and bounds, and reject trailing bytes before publishing the output.
 
 ## Record domains
 
@@ -46,6 +47,10 @@ The tag transcript is byte 0x02 || D_j || ciphertext. Tags are KMAC256 (64 bytes
 ## FORTRESS-C (suite 7)
 
 Suite 7 uses the FORTRESS-3 stream and base MAC algorithms with its own header and suite ID. Append the two commitments defined in [FORTRESS-C.md](FORTRESS-C.md) to the 144-byte base tag. Key envelope body remains 320 bytes. The entire 272-byte tag is checked before decryption. Existing suite encodings and vectors are unchanged.
+
+## FORTRESS-SIV (suite 8)
+
+See [FORTRESS-SIV.md](FORTRESS-SIV.md) for the exact synthetic-IV, inner stream and outer AEAD encoding. The 288-byte key body is independent of the legacy FORTRESS key layout. The outer AEAD must authenticate before the inner plaintext is reconstructed; its synthetic IV must then verify before any plaintext is returned. Existing suite encodings and vectors are unchanged.
 
 ## ABSOLUTE
 
