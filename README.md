@@ -38,3 +38,7 @@ Use `--suite fortress-c-siv` for the separately identified SIV plus complete-key
 ## ABSOLUTE-THRESHOLD (experimental key storage)
 
 Split an ABSOLUTE key envelope using `split-absolute`, then recover from exactly t trusted shares with `recover-absolute --trusted-shares`. See [the format and proof](docs/ABSOLUTE-THRESHOLD.md). Separate fresh uniform coefficient entropy is required for information-theoretic sharing; no authentication or distributed ledger is provided. Original and recovered keys must remain secret.
+
+## HYBRID-PQ (experimental)
+
+ML-KEM-1024 plus X25519 recipient key transport for computational SGG4 envelopes only. Use `pq-keygen`, `pq-wrap --trusted-recipient`, and `pq-unwrap`. See [format and threat model](docs/HYBRID-PQ.md). Authenticate recipient public keys independently; no sender authentication or forward secrecy. ABSOLUTE is deliberately excluded.

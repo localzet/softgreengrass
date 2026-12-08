@@ -7,7 +7,7 @@ fn main() {
 #[cfg(unix)]
 mod cli {
     use clap::{Parser, Subcommand, ValueEnum};
-    use softgreengrass::{container::*, threshold, Suite};
+    use softgreengrass::{container::*, hybrid, threshold, Suite};
     use std::{io, path::PathBuf};
     #[derive(Clone, Copy, ValueEnum)]
     enum Profile {
@@ -109,6 +109,30 @@ mod cli {
         Inspect {
             source: PathBuf,
         },
+        PqKeygen {
+            #[arg(long)]
+            secret: PathBuf,
+            #[arg(long)]
+            public: PathBuf,
+        },
+        PqWrap {
+            #[arg(long)]
+            key: PathBuf,
+            #[arg(long)]
+            public: PathBuf,
+            #[arg(long)]
+            output: PathBuf,
+            #[arg(long)]
+            trusted_recipient: bool,
+        },
+        PqUnwrap {
+            #[arg(long)]
+            packet: PathBuf,
+            #[arg(long)]
+            secret: PathBuf,
+            #[arg(long)]
+            key: PathBuf,
+        },
         SplitAbsolute {
             #[arg(long)]
             key: PathBuf,
@@ -205,6 +229,25 @@ mod cli {
                     eprintln!("Warning: shares were marked as computational demo.");
                 }
             }
+            Command::PqKeygen { secret, public } => hybrid::keygen(&secret, &public)?,
+            Command::PqWrap {
+                key,
+                public,
+                output,
+                trusted_recipient,
+            } => {
+                if !trusted_recipient {
+                    return Err(io::Error::other(
+                        "Authenticate the recipient public key first",
+                    ));
+                }
+                hybrid::wrap_file(&key, &public, &output)?;
+            }
+            Command::PqUnwrap {
+                packet,
+                secret,
+                key,
+            } => hybrid::unwrap_file(&packet, &secret, &key)?,
             Command::Inspect { source } => {
                 let h = inspect_file(&source)?;
                 println!(
