@@ -10,6 +10,7 @@ from unittest.mock import patch
 from verify_candidate import verify, VERSION, STATUS, REQUIRED, LICENSE_ID, GENERATED_FILES
 from notice_bundle import canonical, render, SCOPE, STATUS as REVIEW_STATUS
 from sbom import document, ref, ROOT
+from cbom import document as crypto_document
 
 COMMIT = "12" * 32
 TARGET = "aarch64-apple-darwin"
@@ -42,12 +43,22 @@ class ArchiveTests(unittest.TestCase):
         self.sbom = document(self.files["Cargo.lock"], self.bundle, self.files["sgg4"], COMMIT,
                              TARGET, VERSION, {ROOT: {dep}, dep: set()})
         self.files["SBOM.cdx.json"] = canonical(self.sbom)
+        self.catalog = json.loads((Path(__file__).parent / "crypto_catalog.json").read_bytes())
+        self.crypto_paths = {p for row in self.catalog["primitives"] + self.catalog["profiles"] +
+                             self.catalog["extensions"] + self.catalog["excluded"] for p in row["sources"]}
+        self.crypto_hashes = {p: digest(self.files.get(p, b"fixture")) for p in self.crypto_paths}
+        self.cbom = crypto_document(self.catalog, self.files["sgg4"], COMMIT, TARGET, VERSION, self.crypto_hashes)
+        self.files["CRYPTO-CATALOG.json"] = canonical(self.catalog)
+        self.files["CBOM.cdx.json"] = canonical(self.cbom)
         self.meta = {"version": VERSION, "status": STATUS, "commit": COMMIT, "target": TARGET,
                      "rustc": f"rustc 1.100.1 (fixture)\nhost: {TARGET}\n",
                      "binary_sha256": digest(self.files["sgg4"]),
                      "binary_sha512": digest(self.files["sgg4"], "sha512"),
                      "cargo_lock_sha256": digest(self.files["Cargo.lock"]),
                      "third_party_review": REVIEW_STATUS,
+                     "cbom_format": "CycloneDX 1.6",
+                     "cbom_sha256": digest(self.files["CBOM.cdx.json"]),
+                     "crypto_catalog_sha256": digest(self.files["CRYPTO-CATALOG.json"]),
                      "sbom_format": "CycloneDX 1.6",
                      "sbom_sha256": digest(self.files["SBOM.cdx.json"]),
                      "third_party_notices_sha256": digest(self.files["THIRD-PARTY-NOTICES.json"]),
@@ -263,6 +274,46 @@ class ArchiveTests(unittest.TestCase):
         self.refresh_sbom()
         self.pack()
         with self.assertRaisesRegex(ValueError, "SBOM component or build metadata mismatch"):
+            self.verify()
+
+    def refresh_cbom(self):
+        self.files["CBOM.cdx.json"] = canonical(self.cbom)
+        self.meta["cbom_sha256"] = digest(self.files["CBOM.cdx.json"])
+        self.files["BUILD.json"] = json.dumps(self.meta).encode()
+
+    def test_cbom_missing(self):
+        del self.files["CBOM.cdx.json"]
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "missing required"):
+            self.verify()
+
+    def test_cbom_tampered(self):
+        self.files["CBOM.cdx.json"] += b"x"
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "CBOM hash mismatch"):
+            self.verify()
+
+    def test_cbom_asset_removed_with_new_hash(self):
+        self.cbom["components"].pop()
+        self.refresh_cbom()
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "CBOM asset/build mismatch"):
+            self.verify()
+
+    def test_cbom_wrong_binary(self):
+        self.cbom["metadata"]["component"]["hashes"][0]["content"] = "00"*32
+        self.refresh_cbom()
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "CBOM asset/build mismatch"):
+            self.verify()
+
+    def test_cbom_missing_suite(self):
+        self.catalog["profiles"].pop()
+        self.files["CRYPTO-CATALOG.json"] = canonical(self.catalog)
+        self.meta["crypto_catalog_sha256"] = digest(self.files["CRYPTO-CATALOG.json"])
+        self.files["BUILD.json"] = json.dumps(self.meta).encode()
+        self.pack()
+        with self.assertRaisesRegex(ValueError, "SGG4 suite coverage mismatch"):
             self.verify()
 
     def test_duplicate_json_key(self):

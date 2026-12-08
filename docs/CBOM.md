@@ -1,0 +1,9 @@
+# Candidate CBOM — CycloneDX 1.6
+
+Source-derived manual cryptographic asset catalog, not an automatic binary discovery tool. CRYPTO-CATALOG.json describes 16 underlying primitives/operations, all nine SGG4 suite IDs and seven extensions. CBOM.cdx.json models them as cryptographic assets, with algorithm/protocol asset types, dependencies between constructions, parameter descriptions, source locations and SHA-256 of exact reviewed source files. Application root binds candidate binary SHA-256/SHA-512, commit and target. The separate HQC laboratory is explicitly excluded from the shipped executable; it is not represented as a deployed PQ algorithm.
+
+The catalog distinguishes standard algorithm references from custom composition claims and OS randomness. Key bytes and expansion bytes are parameters, not security strengths. No additive bits, FIPS validation, quantum category for novel composites, actual secret values, certificates or operational key inventory are asserted. ML-KEM/ML-DSA parameter-set categories describe the standardized primitive only. ABSOLUTE guarantees require independent uniform entropy; OS demo is not unconditional.
+
+Verification checks canonical JSON, exact catalog-to-CBOM projection, nine suite IDs, reference closure, binary binding, and exact source hashes/catalog against a trusted source tree when supplied. Without trusted source or authenticated provenance, internally consistent substitute catalogs can pass; not proof of actual implementation coverage. Independent CycloneDX 1.6 strict schema validation runs for both SBOM and CBOM. Catalog updates require source review when cryptographic code changes; automatic source hashes do not prove semantic agreement. No runtime dependency or wire change. No independent audit or release authorization.
+
+References: https://cyclonedx.org/specification/overview/ and https://github.com/CycloneDX/specification/blob/master/schema/bom-1.6.schema.json.

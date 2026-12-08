@@ -1,0 +1,454 @@
+{
+  "schema": 1,
+  "status": "manually reviewed source inventory; not security certification",
+  "primitives": [
+    {
+      "id": "aes-gcm-siv",
+      "name": "AES-256-GCM-SIV",
+      "reference": "RFC 8452",
+      "parameters": "256-bit key; 96-bit nonce; 128-bit tag",
+      "sources": [
+        "src/lib.rs",
+        "src/hybrid.rs",
+        "src/oram.rs"
+      ],
+      "primitive": "ae"
+    },
+    {
+      "id": "chacha-poly",
+      "name": "ChaCha20-Poly1305",
+      "reference": "RFC 8439",
+      "parameters": "256-bit key; 96-bit nonce; 128-bit tag",
+      "sources": [
+        "src/lib.rs"
+      ],
+      "primitive": "ae"
+    },
+    {
+      "id": "aes-ctr",
+      "name": "AES-256-CTR",
+      "reference": "FIPS 197; SP 800-38A",
+      "parameters": "256-bit key; 128-bit counter; SGG4 BE64(j)||BE64(k)",
+      "sources": [
+        "src/lib.rs"
+      ],
+      "primitive": "block-cipher"
+    },
+    {
+      "id": "aes-cmac",
+      "name": "AES-256-CMAC",
+      "reference": "SP 800-38B",
+      "parameters": "256-bit key; 128-bit tag",
+      "sources": [
+        "src/lib.rs"
+      ],
+      "primitive": "mac"
+    },
+    {
+      "id": "kmac",
+      "name": "KMAC256",
+      "reference": "SP 800-185",
+      "parameters": "fixed output; customization SGG3 or SGG4; lengths specified per use",
+      "sources": [
+        "src/lib.rs",
+        "src/multiverse.rs",
+        "src/hybrid.rs"
+      ],
+      "primitive": "mac"
+    },
+    {
+      "id": "hmac",
+      "name": "HMAC-SHA-512",
+      "reference": "RFC 2104; FIPS 180-4",
+      "parameters": "512-bit output; key lengths specified per use",
+      "sources": [
+        "src/lib.rs",
+        "src/multiverse.rs",
+        "src/hybrid.rs"
+      ],
+      "primitive": "mac"
+    },
+    {
+      "id": "sha512",
+      "name": "SHA-512",
+      "reference": "FIPS 180-4",
+      "parameters": "512-bit digest",
+      "sources": [
+        "src/lib.rs",
+        "src/digest_reader.rs",
+        "src/hybrid.rs",
+        "src/multiverse.rs"
+      ],
+      "primitive": "hash"
+    },
+    {
+      "id": "sha3",
+      "name": "SHA3-512",
+      "reference": "FIPS 202",
+      "parameters": "512-bit digest",
+      "sources": [
+        "src/lib.rs",
+        "src/digest_reader.rs",
+        "src/multiverse.rs"
+      ],
+      "primitive": "hash"
+    },
+    {
+      "id": "mlkem",
+      "name": "ML-KEM-1024",
+      "reference": "FIPS 203",
+      "parameters": "category 5 parameter set; ek/ct 1568 bytes; shared secret 32 bytes",
+      "sources": [
+        "src/hybrid.rs"
+      ],
+      "primitive": "kem"
+    },
+    {
+      "id": "mldsa",
+      "name": "ML-DSA-87",
+      "reference": "FIPS 204",
+      "parameters": "category 5 parameter set; vk 2592 bytes; signature 4627 bytes; pure ML-DSA",
+      "sources": [
+        "src/signatures.rs",
+        "src/version_guard.rs"
+      ],
+      "primitive": "signature"
+    },
+    {
+      "id": "x25519",
+      "name": "X25519",
+      "reference": "RFC 7748",
+      "parameters": "32-byte scalar/public/shared secret; classical only",
+      "sources": [
+        "src/hybrid.rs"
+      ],
+      "primitive": "key-agree"
+    },
+    {
+      "id": "otp",
+      "name": "One-time pad XOR",
+      "reference": "information-theoretic construction",
+      "parameters": "B-byte independent uniform secret pad per record",
+      "sources": [
+        "src/lib.rs"
+      ],
+      "primitive": null
+    },
+    {
+      "id": "poly255",
+      "name": "Masked polynomial over F_(2^255-19)",
+      "reference": "SGG4 research construction",
+      "parameters": "31-byte chunks; two independent uniform field elements; 32-byte canonical tag",
+      "sources": [
+        "src/field.rs",
+        "src/lib.rs"
+      ],
+      "primitive": null
+    },
+    {
+      "id": "poly521",
+      "name": "Masked polynomial over F_(2^521-1)",
+      "reference": "SGG4 research construction",
+      "parameters": "64-byte chunks; two independent uniform field elements; 66-byte canonical tag",
+      "sources": [
+        "src/field.rs",
+        "src/lib.rs",
+        "src/share_auth.rs"
+      ],
+      "primitive": null
+    },
+    {
+      "id": "shamir",
+      "name": "Shamir secret sharing over GF(256)",
+      "reference": "Shamir (1979); project encoding",
+      "parameters": "AES polynomial 0x11b; 2<=t<=n<=16; independent per-byte coefficients",
+      "sources": [
+        "src/threshold.rs"
+      ],
+      "primitive": null
+    },
+    {
+      "id": "os-rng",
+      "name": "Operating-system randomness",
+      "reference": "getrandom backend",
+      "parameters": "OS CSPRNG; computational, not certified independent uniform entropy",
+      "sources": [
+        "src/container.rs",
+        "src/multiverse.rs",
+        "src/hybrid.rs",
+        "src/oram.rs"
+      ],
+      "primitive": null
+    }
+  ],
+  "profiles": [
+    {
+      "id": "core-siv",
+      "name": "CORE-SIV",
+      "suite": 1,
+      "key_bytes": 32,
+      "overhead_bytes": 16,
+      "uses": [
+        "aes-gcm-siv"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "docs/FORMAT.md"
+      ],
+      "limits": "fresh independent key per object; nonce BE32(0)||BE64(j); primitive bounds apply"
+    },
+    {
+      "id": "fortress-2",
+      "name": "FORTRESS-2",
+      "suite": 2,
+      "key_bytes": 256,
+      "overhead_bytes": 128,
+      "uses": [
+        "kmac",
+        "hmac"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "docs/FORMAT.md"
+      ],
+      "limits": "four independent 64-byte keys; KMAC stream 4096-byte segments, HMAC 64-byte segments; two 64-byte tags; conditional PRF hedge"
+    },
+    {
+      "id": "absolute-521",
+      "name": "ABSOLUTE-521",
+      "suite": 3,
+      "key_bytes": "B+132 per record",
+      "overhead_bytes": 66,
+      "uses": [
+        "otp",
+        "poly521"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "src/field.rs",
+        "docs/FORMAT.md"
+      ],
+      "limits": "perfect secrecy only with independently uniform pad and field elements; never reuse; no key commitment"
+    },
+    {
+      "id": "fortress-3",
+      "name": "FORTRESS-3",
+      "suite": 4,
+      "key_bytes": 320,
+      "overhead_bytes": 144,
+      "uses": [
+        "kmac",
+        "hmac",
+        "aes-ctr",
+        "aes-cmac"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "docs/FORMAT.md"
+      ],
+      "limits": "four independent 64-byte and two independent 32-byte keys; all tags required; conditional hedge"
+    },
+    {
+      "id": "core-stream",
+      "name": "CORE-STREAM",
+      "suite": 5,
+      "key_bytes": 32,
+      "overhead_bytes": 16,
+      "uses": [
+        "chacha-poly"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "docs/FORMAT.md"
+      ],
+      "limits": "fresh key per object; nonce uniqueness mandatory"
+    },
+    {
+      "id": "absolute-255",
+      "name": "ABSOLUTE-255",
+      "suite": 6,
+      "key_bytes": "B+64 per record",
+      "overhead_bytes": 32,
+      "uses": [
+        "otp",
+        "poly255"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "src/field.rs",
+        "docs/FORMAT.md"
+      ],
+      "limits": "perfect secrecy only with independently uniform pad and field elements; never reuse; no key commitment"
+    },
+    {
+      "id": "fortress-c",
+      "name": "FORTRESS-C",
+      "suite": 7,
+      "key_bytes": 320,
+      "overhead_bytes": 272,
+      "uses": [
+        "kmac",
+        "hmac",
+        "aes-ctr",
+        "aes-cmac",
+        "sha512",
+        "sha3"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "docs/FORTRESS-C.md"
+      ],
+      "limits": "FORTRESS-3 plus 128-byte public commitment; restricted binding, not full privacy proof"
+    },
+    {
+      "id": "fortress-siv",
+      "name": "FORTRESS-SIV",
+      "suite": 8,
+      "key_bytes": 288,
+      "overhead_bytes": 80,
+      "uses": [
+        "kmac",
+        "hmac",
+        "aes-gcm-siv"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "docs/FORTRESS-SIV.md"
+      ],
+      "limits": "four independent 64-byte keys and one 32-byte key; inner 64-byte SIV and outer AEAD; repeat equality leakage"
+    },
+    {
+      "id": "fortress-c-siv",
+      "name": "FORTRESS-C-SIV",
+      "suite": 9,
+      "key_bytes": 288,
+      "overhead_bytes": 208,
+      "uses": [
+        "kmac",
+        "hmac",
+        "aes-gcm-siv",
+        "sha512",
+        "sha3"
+      ],
+      "sources": [
+        "src/lib.rs",
+        "docs/FORTRESS-C-SIV.md"
+      ],
+      "limits": "FORTRESS-SIV plus 128-byte commitment; no complete joint privacy/misuse-resistance reduction"
+    }
+  ],
+  "extensions": [
+    {
+      "id": "multiverse",
+      "name": "MULTIVERSE / SGG3-PQ-1",
+      "uses": [
+        "kmac",
+        "hmac",
+        "sha512",
+        "sha3",
+        "os-rng"
+      ],
+      "sources": [
+        "src/multiverse.rs",
+        "docs/MULTIVERSE.md"
+      ],
+      "limits": "128-byte root per interpretation (two 64-byte keys); 128-byte locator and record tag; static selected-slot integrity, no coercion or multi-snapshot guarantee"
+    },
+    {
+      "id": "hybrid-pq",
+      "name": "HYBRID-PQ v1",
+      "uses": [
+        "mlkem",
+        "x25519",
+        "kmac",
+        "hmac",
+        "sha512",
+        "aes-gcm-siv",
+        "os-rng"
+      ],
+      "sources": [
+        "src/hybrid.rs",
+        "docs/HYBRID-PQ.md"
+      ],
+      "limits": "two independent 32-byte shared secrets; 32-byte XOR-combined wrap key; fixed zero nonce under fresh encapsulation; no full CCA proof, no forward secrecy; computational suites only"
+    },
+    {
+      "id": "pq-signatures",
+      "name": "PQ-SIGNATURES v1",
+      "uses": [
+        "mldsa",
+        "sha512",
+        "sha3",
+        "hybrid-pq"
+      ],
+      "sources": [
+        "src/signatures.rs",
+        "docs/PQ-SIGNATURES.md"
+      ],
+      "limits": "pure ML-DSA-87 over application manifest, empty context; independently trusted sender; direct signed open; no replay prevention"
+    },
+    {
+      "id": "threshold",
+      "name": "ABSOLUTE-THRESHOLD",
+      "uses": [
+        "shamir",
+        "os-rng"
+      ],
+      "sources": [
+        "src/threshold.rs",
+        "docs/ABSOLUTE-THRESHOLD.md"
+      ],
+      "limits": "trusted dealer; independent uniform coefficients for ideal secrecy; OS randomness demo only; unauthenticated shares"
+    },
+    {
+      "id": "share-auth",
+      "name": "SHARE-AUTH",
+      "uses": [
+        "poly521",
+        "threshold",
+        "os-rng"
+      ],
+      "sources": [
+        "src/share_auth.rs",
+        "docs/SHARE-AUTH.md"
+      ],
+      "limits": "66-byte public tag and 132-byte independent verifier material per share; one-attempt registry; no VSS"
+    },
+    {
+      "id": "version-guard",
+      "name": "VERSION-GUARD v1",
+      "uses": [
+        "mldsa",
+        "sha512",
+        "sha3"
+      ],
+      "sources": [
+        "src/version_guard.rs",
+        "docs/VERSION-GUARD.md"
+      ],
+      "limits": "signed snapshot chain; pinned signer; trusted durable non-rollbackable state; no global fork detection"
+    },
+    {
+      "id": "oram",
+      "name": "OBLIVIOUS / Path ORAM",
+      "uses": [
+        "aes-gcm-siv",
+        "os-rng"
+      ],
+      "sources": [
+        "src/oram.rs",
+        "docs/PATH-ORAM.md"
+      ],
+      "limits": "volatile research API; AES-256-GCM-SIV nonce BE32(bucket)||BE64(epoch); no persistent state or active privacy guarantee"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "HQC laboratory",
+      "reason": "isolated research crate, not linked to sgg4 candidate",
+      "sources": [
+        "research/hybrid-pq-hqc/Cargo.toml"
+      ]
+    }
+  ]
+}

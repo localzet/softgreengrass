@@ -9,12 +9,13 @@ import re
 import tarfile
 from notice_bundle import inspect as inspect_notices
 from sbom import inspect as inspect_sbom
+from cbom import inspect as inspect_cbom
 
 VERSION = "1.0.0-rc.1"
 TARGETS = {"x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "aarch64-apple-darwin"}
 LICENSE_ID = "LicenseRef-SOFTGREENGRASS-Research-1.0"
 NOTICE_FILES = {"THIRD-PARTY-NOTICES.json", "THIRD-PARTY-NOTICES.txt"}
-GENERATED_FILES = NOTICE_FILES | {"SBOM.cdx.json"}
+GENERATED_FILES = NOTICE_FILES | {"SBOM.cdx.json", "CBOM.cdx.json", "CRYPTO-CATALOG.json"}
 REQUIRED = GENERATED_FILES | {"sgg4", "BUILD.json", "Cargo.lock", "README.md", "SECURITY.md", "LICENSE",
             "docs/FORMAT.md", "docs/RESEARCH-CANDIDATE.md", "docs/RELEASE-GATES.md", "docs/LICENSING.md"}
 LIMIT = 64 * 1024 * 1024
@@ -101,6 +102,9 @@ def verify(archive, commit, target, source_tree=None):
     require(metadata.get("sbom_sha256") == sha(contents["SBOM.cdx.json"], "sha256"), "SBOM hash mismatch")
     inspect_sbom(contents["SBOM.cdx.json"], contents["Cargo.lock"], notices, contents["sgg4"],
                  commit, target, VERSION)
+    require(metadata.get("cbom_format") == "CycloneDX 1.6", "unexpected CBOM format")
+    require(metadata.get("cbom_sha256") == sha(contents["CBOM.cdx.json"], "sha256"), "CBOM hash mismatch")
+    require(metadata.get("crypto_catalog_sha256") == sha(contents["CRYPTO-CATALOG.json"], "sha256"), "crypto catalog hash mismatch")
     if source_tree is not None:
         expected = {"README.md", "SECURITY.md", "LICENSE", "Cargo.lock"}
         expected.update(p.relative_to(source_tree).as_posix()
@@ -108,6 +112,8 @@ def verify(archive, commit, target, source_tree=None):
         require(set(contents) == expected | GENERATED_FILES | {"sgg4", "BUILD.json"}, "source file set mismatch")
         for name in expected:
             require(contents[name] == (source_tree / name).read_bytes(), "source mismatch: " + name)
+    inspect_cbom(contents["CBOM.cdx.json"], contents["CRYPTO-CATALOG.json"], contents["sgg4"],
+                 commit, target, VERSION, source_tree)
     return metadata
 
 def main():

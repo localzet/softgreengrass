@@ -25,3 +25,5 @@ See [artifact provenance](ARTIFACT-PROVENANCE.md) for read-only inspection and o
 Native archives include machine-readable and human-readable THIRD-PARTY-NOTICES from the actual core dependency graph, with exact lockfile coverage, target metadata and pending-review status. See LICENSING.md. These do not constitute legal clearance.
 
 Each candidate archive includes CycloneDX 1.6 SBOM.cdx.json with conservative locked graph, binary hashes and exact source identity. See [SBOM](SBOM.md).
+
+[CBOM](CBOM.md) and CRYPTO-CATALOG.json provide source-derived cryptographic asset descriptions and exact source hashes alongside the software inventory. Neither is an audit or proof of coverage.
