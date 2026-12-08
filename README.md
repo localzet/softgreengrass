@@ -62,3 +62,7 @@ Signed computational snapshot chains with a pinned authority and trusted durable
 ## OBLIVIOUS / Path ORAM laboratory
 
 Independent bounded volatile Rust API (`oram::Oram`, `BucketStore`, `MemoryStore`). Fixed-path encrypted read/write traffic and trusted client freshness counters. See [protocol and threat model](docs/PATH-ORAM.md). No persistent storage or CLI integration, no local side-channel guarantee.
+
+## Fixed-width ABSOLUTE fields
+
+Both prime-field tag engines and share authentication now use fixed-width arithmetic; BigUint is a development-only reference. See [derivation and validation](docs/FIXED-FIELD.md). Machine-level constant-time certification remains pending.

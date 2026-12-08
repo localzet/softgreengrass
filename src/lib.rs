@@ -9,7 +9,6 @@ use aes_gcm_siv::{
 use chacha20poly1305::ChaCha20Poly1305;
 use ctr::cipher::{KeyIvInit, StreamCipher};
 use hmac::{Hmac, Mac};
-use num_bigint::BigUint;
 use sha2::{Digest, Sha512};
 use sha3::Sha3_512;
 use subtle::ConstantTimeEq;
@@ -83,10 +82,10 @@ impl Suite {
             _ => None,
         }
     }
-    fn field(self) -> Option<(BigUint, usize, usize)> {
+    fn field(self) -> Option<field::Kind> {
         match self {
-            Self::Absolute521 => Some(((BigUint::from(1u8) << 521usize) - 1u8, 64, 66)),
-            Self::Absolute255 => Some(((BigUint::from(1u8) << 255usize) - 19u8, 31, 32)),
+            Self::Absolute521 => Some(field::Kind::F521),
+            Self::Absolute255 => Some(field::Kind::F255),
             _ => None,
         }
     }
@@ -251,27 +250,18 @@ fn tags(s: Suite, k: &[u8], r: &[u8; 72], c: &[u8]) -> Result<Vec<u8>, Error> {
     }
     Ok(t)
 }
-// Variable-time reference field arithmetic. Do not claim side-channel resistance.
+// Fixed-width, fixed-loop field arithmetic for canonical secret elements.
+// No machine-level constant-time certification.
 fn absolute_tag(h: &Header, k: &[u8], r: &[u8; 72], c: &[u8]) -> Result<Vec<u8>, Error> {
-    let (p, w, t) = h.suite.field().ok_or(Error::Format)?;
-    let a = BigUint::from_bytes_be(&k[h.block..h.block + t]);
-    let z = BigUint::from_bytes_be(&k[h.block + t..]);
-    if a >= p || z >= p {
-        return Err(Error::Format);
-    }
+    let kind = h.suite.field().ok_or(Error::Format)?;
+    let t = kind.bytes();
+    let mut poly = field::Polynomial::new(kind, &k[h.block..h.block + t], &k[h.block + t..])?;
+    // The entire R||C is one component; do not pad R separately.
     let mut x = Vec::with_capacity(72 + c.len());
     x.extend(r);
     x.extend(c);
-    let mut v = BigUint::from(0u8);
-    for chunk in x.chunks(w) {
-        let mut b = chunk.to_vec();
-        b.resize(w, 0);
-        v = ((v + BigUint::from_bytes_be(&b)) * &a) % &p;
-    }
-    let v = ((v + z) % p).to_bytes_be();
-    let mut out = vec![0; t];
-    out[t - v.len()..].copy_from_slice(&v);
-    Ok(out)
+    poly.update(&x);
+    Ok(poly.finish())
 }
 pub fn seal_record(h: &Header, j: u64, m: &[u8], k: &[u8]) -> Result<Vec<u8>, Error> {
     let (r, n) = h.args(j, k)?;
@@ -344,6 +334,7 @@ pub fn open_record(h: &Header, j: u64, rec: &[u8], k: &[u8]) -> Result<Zeroizing
     Ok(Zeroizing::new(plain))
 }
 
+mod field;
 mod siv;
 
 #[cfg(unix)]

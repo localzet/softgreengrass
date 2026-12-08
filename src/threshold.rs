@@ -133,11 +133,14 @@ impl ShareSet {
 }
 
 fn validate_record(h: &Header, key: &[u8]) -> io::Result<()> {
-    let (p, _, t) = h.suite().field().ok_or_else(invalid)?;
-    if key.len() != h.record_key_bytes()
-        || num_bigint::BigUint::from_bytes_be(&key[h.block()..h.block() + t]) >= p
-        || num_bigint::BigUint::from_bytes_be(&key[h.block() + t..]) >= p
-    {
+    let kind = h.suite().field().ok_or_else(invalid)?;
+    let t = kind.bytes();
+    if key.len() != h.record_key_bytes() {
+        return Err(invalid());
+    }
+    let valid = kind.is_canonical(&key[h.block()..h.block() + t])
+        & kind.is_canonical(&key[h.block() + t..]);
+    if !valid {
         return Err(invalid());
     }
     Ok(())

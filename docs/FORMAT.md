@@ -61,7 +61,7 @@ See [FORTRESS-C-SIV.md](FORTRESS-C-SIV.md). Use the suite 8 algorithms with the 
 
 For each record independently sample a uniform B-byte pad and two independent uniform elements a,z of the prime field. Encrypt by XOR with the pad. For ABSOLUTE-521, p=2^521-1, chunk width w=64, canonical field encoding length t=66. For ABSOLUTE-255, p=2^255-19, w=31, t=32. Split D_j || ciphertext into w-byte chunks, right-zero-padding the last chunk. Interpret chunks as nonnegative big-endian integers x_i. Starting at v=0, iterate v=(v+x_i)*a mod p. Tag is the t-byte encoding of (v+z) mod p. Reject field values >=p; zero is a valid sampled field element.
 
-Every pad and field pair must be used for encryption once only. Genuine perfect secrecy requires fresh independent uniform entropy, not merely a deterministic expansion from a short secret. The implementation uses variable-time field arithmetic. Authentication does not commit to the pad: changing an encryption pad while keeping a,z can change the recovered plaintext without changing the tag. A public header reveals the geometry. A separate trusted key envelope is required.
+Every pad and field pair must be used for encryption once only. Genuine perfect secrecy requires fresh independent uniform entropy, not merely a deterministic expansion from a short secret. The implementation uses fixed-width field arithmetic with fixed source-level loops; see [FIXED-FIELD.md](FIXED-FIELD.md) for limitations. Authentication does not commit to the pad: changing an encryption pad while keeping a,z can change the recovered plaintext without changing the tag. A public header reveals the geometry. A separate trusted key envelope is required.
 
 ## External key envelope
 
